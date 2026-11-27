@@ -652,6 +652,17 @@
         // ==========================================
         // ★ ふりがな変換：words.json 内の記載をそのまま後ろに括弧書きで表示
         // ==========================================
+        function extractReadingFromRubyHtml(rubyHtml) {
+            if (!rubyHtml) return '';
+            const reading = String(rubyHtml)
+                .replace(/<rp>[\s\S]*?<\/rp>/gi, '')
+                .replace(/<ruby>[\s\S]*?<rt>([\s\S]*?)<\/rt>[\s\S]*?<\/ruby>/gi, '$1')
+                .replace(/<[^>]+>/g, '')
+                .replace(/。+$/, '')
+                .trim();
+            return katakanaToHiragana(reading);
+        }
+
         function buildFullReadingFromRawWord(rawWord) {
             // 例: "踵（きびす）を返す" -> 全体読み "きびすをかえす" を構築
             // 例: "引き合いに出す（ひきあいにだす）" -> そのまま "ひきあいにだす"
@@ -674,7 +685,7 @@
             return '';
         }
 
-        function parseWordAndParentheses(rawWord) {
+        function parseWordAndParentheses(rawWord, rawWordRuby = '') {
             let cleanWord = rawWord;
             const readings = [];
             const altForms = [];
@@ -692,8 +703,12 @@
                 }
             }
 
-            cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
-            const fullReading = buildFullReadingFromRawWord(rawWord);
+            cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/<[^>]+>/g, '').replace(/。+$/, '').trim();
+            const rubyReading = extractReadingFromRubyHtml(rawWordRuby);
+            if (rubyReading && !readings.includes(rubyReading)) {
+                readings.unshift(rubyReading);
+            }
+            const fullReading = rubyReading || buildFullReadingFromRawWord(rawWord);
 
             // 表示用テキスト：words.jsonにふりがながあれば「語彙（ふりがな）」の形で確実に表示
             let preRubyHtml = cleanWord;
@@ -713,10 +728,12 @@
         function ensureItemParsed(item) {
             if (item.parsed) return item;
 
-            item.meaning = String(item.rawMeaning || '');
-            const strippedEx = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').trim();
+            item.meaning = item.rawMeaningRuby ? String(item.rawMeaningRuby) : String(item.rawMeaning || '');
+            const rawExSource = item.rawExampleRuby ? String(item.rawExampleRuby) : String(item.rawExample || '');
+            const strippedEx = rawExSource.replace(/^「+/, '').replace(/」+$/, '').trim();
             item.example = strippedEx;
-            item.plainExampleForMask = strippedEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
+            const plainRawEx = String(item.rawExample || '').replace(/^「+/, '').replace(/」+$/, '').trim();
+            item.plainExampleForMask = plainRawEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
             item.parsed = true;
 
             return item;
@@ -751,6 +768,104 @@
 
         function escapeRegExp(str) {
             return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // <ruby>タグを含むHTML文字列（example_ruby / meaning_ruby）から、指定語彙だけを安全にマスクする
+        function maskRubyHtmlByPlainStrings(rubyHtml, targetStrings, replacement) {
+            if (!rubyHtml || !Array.isArray(targetStrings) || targetStrings.length === 0) return rubyHtml;
+
+            const tokens = [];
+            const rubyTagRegex = /<ruby>([\s\S]*?)<\/ruby>/gi;
+            let lastIdx = 0;
+            let m;
+            while ((m = rubyTagRegex.exec(rubyHtml)) !== null) {
+                if (m.index > lastIdx) {
+                    const plainChunk = rubyHtml.slice(lastIdx, m.index);
+                    for (const ch of plainChunk) {
+                        tokens.push({ plain: ch, raw: ch });
+                    }
+                }
+                const baseText = m[1]
+                    .replace(/<rt>[\s\S]*?<\/rt>/gi, '')
+                    .replace(/<rp>[\s\S]*?<\/rp>/gi, '')
+                    .replace(/<[^>]+>/g, '');
+                tokens.push({ plain: baseText, raw: m[0] });
+                lastIdx = rubyTagRegex.lastIndex;
+            }
+            if (lastIdx < rubyHtml.length) {
+                const tail = rubyHtml.slice(lastIdx);
+                for (const ch of tail) {
+                    tokens.push({ plain: ch, raw: ch });
+                }
+            }
+
+            let plainFull = '';
+            const ranges = [];
+            for (let i = 0; i < tokens.length; i++) {
+                const start = plainFull.length;
+                plainFull += tokens[i].plain;
+                const end = plainFull.length;
+                ranges.push({ start, end });
+            }
+
+            const sortedTargets = targetStrings.filter(s => s && s.length >= 2).sort((a, b) => b.length - a.length);
+            const maskIntervals = [];
+            for (const t of sortedTargets) {
+                let searchFrom = 0;
+                while (searchFrom < plainFull.length) {
+                    const found = plainFull.indexOf(t, searchFrom);
+                    if (found === -1) break;
+                    const foundEnd = found + t.length;
+                    const overlaps = maskIntervals.some(iv => !(foundEnd <= iv.start || found >= iv.end));
+                    if (!overlaps) {
+                        maskIntervals.push({ start: found, end: foundEnd });
+                    }
+                    searchFrom = foundEnd;
+                }
+            }
+
+            if (maskIntervals.length === 0) return rubyHtml;
+            maskIntervals.sort((a, b) => a.start - b.start);
+
+            let result = '';
+            let ivIdx = 0;
+            let insideInterval = false;
+
+            for (let i = 0; i < tokens.length; i++) {
+                const r = ranges[i];
+                const tok = tokens[i];
+
+                while (ivIdx < maskIntervals.length && maskIntervals[ivIdx].end <= r.start) {
+                    ivIdx++;
+                    insideInterval = false;
+                }
+
+                if (ivIdx >= maskIntervals.length || r.end <= maskIntervals[ivIdx].start) {
+                    result += tok.raw;
+                } else {
+                    const iv = maskIntervals[ivIdx];
+                    if (r.start >= iv.start && r.end <= iv.end) {
+                        if (!insideInterval) {
+                            result += replacement;
+                            insideInterval = true;
+                        }
+                    } else {
+                        if (r.start < iv.start) {
+                            result += tok.plain.slice(0, iv.start - r.start);
+                        }
+                        if (!insideInterval) {
+                            result += replacement;
+                            insideInterval = true;
+                        }
+                        if (r.end > iv.end) {
+                            result += tok.plain.slice(iv.end - r.start);
+                            ivIdx++;
+                            insideInterval = false;
+                        }
+                    }
+                }
+            }
+            return result;
         }
 
         // ==========================================
@@ -944,7 +1059,15 @@
             ensureItemParsed(targetItem);
 
             const cleanMeaningResult = maskAndExtractConjugation(targetItem.rawMeaning, targetItem);
-            const cleanMeaning = cleanMeaningResult.masked.replace(/。$/, '');
+            let cleanMeaning = cleanMeaningResult.masked.replace(/。$/, '');
+            if (targetItem.rawMeaningRuby) {
+                const meaningMaskTargets = [cleanMeaningResult.matchedSurface, targetItem.cleanWord].filter(Boolean);
+                cleanMeaning = maskRubyHtmlByPlainStrings(
+                    String(targetItem.rawMeaningRuby).replace(/。$/, ''),
+                    meaningMaskTargets,
+                    '【　？　】'
+                );
+            }
 
             let questionText = '';
             let badgeText = '';
@@ -952,25 +1075,32 @@
             let targetChoiceDisplayWord = targetItem.cleanWord;
 
             const hasExample = targetItem.plainExampleForMask && targetItem.plainExampleForMask.length >= 3;
+            let exMaskedDisplay = '';
+            let isExampleBlankMode = false;
 
             if (hasExample) {
                 const exResult = maskAndExtractConjugation(targetItem.plainExampleForMask, targetItem);
                 if (exResult.masked.includes('【　？　】')) {
+                    isExampleBlankMode = true;
                     badgeText = '📝 例文あなうめクイズ';
-                    questionText = `つぎの文の【　？　】に入る言葉をえらぼう！<br>『${exResult.masked}』<br><span class="text-base md:text-lg text-indigo-700 font-bold mt-2 inline-block">（ヒント：${cleanMeaning}）</span>`;
+                    exMaskedDisplay = exResult.masked;
+                    if (targetItem.example && targetItem.example.includes('<ruby>')) {
+                        const exMaskTargets = [exResult.matchedSurface, targetItem.cleanWord].filter(Boolean);
+                        const rubyMasked = maskRubyHtmlByPlainStrings(targetItem.example, exMaskTargets, '【　？　】');
+                        if (rubyMasked.includes('【　？　】')) {
+                            exMaskedDisplay = rubyMasked;
+                        }
+                    }
                     if (exResult.matchedSurface) {
                         targetChoiceDisplayWord = exResult.matchedSurface;
                         activeConjType = exResult.conjType;
                     }
                 } else {
-                    const situation = FUN_SITUATIONS[Math.floor(Math.random() * FUN_SITUATIONS.length)];
                     badgeText = '🌟 ことばの意味・使い方クイズ';
-                    questionText = `${situation}<br>「${cleanMeaning}」という意味を持つ【　？　】に入る言葉はどれかな？<br><span class="text-base md:text-lg text-slate-600 mt-1 inline-block">（似た場面の例：『${exResult.masked}』）</span>`;
+                    exMaskedDisplay = targetItem.example || exResult.masked;
                 }
             } else {
-                const situation = FUN_SITUATIONS[Math.floor(Math.random() * FUN_SITUATIONS.length)];
                 badgeText = '💡 ことばの意味クイズ';
-                questionText = `${situation}<br>「${cleanMeaning}」という意味を表す【　？　】に入る言葉は、つぎの3つのうちどれかな？`;
             }
 
             const distractors = [];
@@ -1005,11 +1135,24 @@
             ];
             shuffleArray(choices);
 
-            for (const c of choices) {
-                if (c.item.cleanWord === targetItem.cleanWord) continue;
-                if (c.item.cleanWord.length >= 2 && questionText.includes(c.item.cleanWord)) {
-                    questionText = questionText.replace(new RegExp(escapeRegExp(c.item.cleanWord), 'g'), '〇〇');
+            const distractorCleanWords = choices
+                .filter(c => c.item.cleanWord !== targetItem.cleanWord && c.item.cleanWord.length >= 2)
+                .map(c => c.item.cleanWord);
+            if (distractorCleanWords.length > 0) {
+                cleanMeaning = maskRubyHtmlByPlainStrings(cleanMeaning, distractorCleanWords, '〇〇');
+                if (exMaskedDisplay) {
+                    exMaskedDisplay = maskRubyHtmlByPlainStrings(exMaskedDisplay, distractorCleanWords, '〇〇');
                 }
+            }
+
+            if (hasExample && isExampleBlankMode) {
+                questionText = `つぎの文の【　？　】に入る言葉をえらぼう！<br>『${exMaskedDisplay}』<br><span class="text-base md:text-lg text-indigo-700 font-bold mt-2 inline-block">（ヒント：${cleanMeaning}）</span>`;
+            } else if (hasExample) {
+                const situation = FUN_SITUATIONS[Math.floor(Math.random() * FUN_SITUATIONS.length)];
+                questionText = `${situation}<br>「${cleanMeaning}」という意味を持つ【　？　】に入る言葉はどれかな？<br><span class="text-base md:text-lg text-slate-600 mt-1 inline-block">（似た場面の例：『${exMaskedDisplay}』）</span>`;
+            } else {
+                const situation = FUN_SITUATIONS[Math.floor(Math.random() * FUN_SITUATIONS.length)];
+                questionText = `${situation}<br>「${cleanMeaning}」という意味を表す【　？　】に入る言葉は、つぎの3つのうちどれかな？`;
             }
 
             return {
@@ -1794,19 +1937,22 @@
 
             rawData.forEach((entry, index) => {
                 if (!entry || !entry.word || !entry.meaning) return;
-                const parsedWord = parseWordAndParentheses(String(entry.word));
+                const parsedWord = parseWordAndParentheses(String(entry.word), entry.word_ruby ? String(entry.word_ruby) : '');
                 if (!parsedWord.cleanWord) return;
 
                 const item = {
                     id: index,
                     rawWord: String(entry.word),
+                    rawWordRuby: entry.word_ruby ? String(entry.word_ruby) : '',
                     cleanWord: parsedWord.cleanWord,
                     preRubyHtml: parsedWord.preRubyHtml,
                     fullReading: parsedWord.fullReading,
                     extractedReadings: parsedWord.readings,
                     altForms: parsedWord.altForms,
                     rawMeaning: String(entry.meaning),
+                    rawMeaningRuby: entry.meaning_ruby ? String(entry.meaning_ruby) : '',
                     rawExample: entry.example ? String(entry.example) : '',
+                    rawExampleRuby: entry.example_ruby ? String(entry.example_ruby) : '',
                     wordCategory: classifyWordCategory(parsedWord.cleanWord),
                     parsed: false
                 };
