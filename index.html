@@ -460,7 +460,7 @@
     <script id="fallback-json-data" type="application/json">
     [
         {"word":"踵（きびす）を返す","meaning":"来た道を戻ること。引き返す。","example":"「彼は踵を返して去っていった」"},
-        {"word":"引き合いに出す","meaning":"話などの中で、例として挙げる。","example":"「のび太はいつも母から出来杉君を引き合いに出して怒られる」"},
+        {"word":"引き合いに出す（ひきあいにだす）","meaning":"話などの中で、例として挙げる。","example":"「のび太はいつも母から出来杉君を引き合いに出して怒られる」"},
         {"word":"怪訝（けげん）だ","meaning":"いぶかしい。疑わしい。不審に思われる。","example":"「なぜそんなことを言うのかと怪訝な表情をした」"},
         {"word":"吟味（ぎんみ）","meaning":"詳しく調べ確かめること。","example":"「スピーチの内容を吟味する」"},
         {"word":"偽善（ぎぜん）","meaning":"うわべをいかにも善人らしく見せかけること。","example":"「注目を浴びたくていいことを言うのは偽善だ」"},
@@ -471,9 +471,9 @@
         {"word":"一線を画す（いっせんをかくす）","meaning":"境界をはっきりさせる。はっきりとくぎりをつける。","example":"「これまでの商品とは一線を画す画期的な新製品だ」"},
         {"word":"興（きょう）ざめ","meaning":"それまで楽しいと思っていた気持ちを一気に失ってしまうこと。","example":"「冗談をまじめに返されてしまい、興ざめする」"},
         {"word":"焦燥（しょうそう）","meaning":"あせること。","example":"「遅刻しそうで焦燥感にかられる」"},
-        {"word":"胸を借りる","meaning":"実力が上の人に相手をしてもらい、稽古や練習をする。","example":"「先輩の胸を借りて全力で試合に挑む」"},
-        {"word":"顔を立てる","meaning":"相手の立場や名誉を傷つけないよう配慮する。","example":"「恩師の顔を立てて提案を受け入れる」"},
-        {"word":"折り合いをつける","meaning":"互いにゆずり合って納得できるところを定める。","example":"「凶暴な兄に対して弟はなんとか折り合いをつけた」"},
+        {"word":"胸を借りる（むねをかりる）","meaning":"実力が上の人に相手をしてもらい、稽古や練習をする。","example":"「先輩の胸を借りて全力で試合に挑む」"},
+        {"word":"顔を立てる（かおをたてる）","meaning":"相手の立場や名誉を傷つけないよう配慮する。","example":"「恩師の顔を立てて提案を受け入れる」"},
+        {"word":"折り合いをつける（おりあいをつける）","meaning":"互いにゆずり合って納得できるところを定める。","example":"「凶暴な兄に対して弟はなんとか折り合いをつけた」"},
         {"word":"野蛮（やばん）","meaning":"文化がおくれていて、粗野で乱暴なこと。","example":"「あいつらは野蛮だから、付き合わない方がいい」"}
     ]
     </script>
@@ -484,6 +484,10 @@
 
         let allWordsPool = [];
         let wordByIdMap = new Map();
+        // ★ words.json 内に実際に記載されている正確な読みだけを集めたマップ（推測は一切入れない）
+        let jsonVerifiedRubyMap = new Map();
+        let jsonVerifiedSortedKeys = [];
+
         let unusedIndices = [];
         let currentQuizSet = [];
         let currentQuestionIndex = 0;
@@ -705,6 +709,7 @@
             const list = Array.isArray(rawData) ? rawData : [];
             allWordsPool = [];
             wordByIdMap.clear();
+            jsonVerifiedRubyMap.clear();
 
             for (let idx = 0; idx < list.length; idx++) {
                 const item = list[idx];
@@ -716,21 +721,49 @@
                 if (!rawWord || !rawMeaning) continue;
                 if (rawWord === '語彙' && rawMeaning === '意味') continue;
 
-                const cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
+                // 起動時に軽量な括弧ふりがな解析のみを行い、words.json内の正確な読みを収集
+                const parsedInfo = parseWordAndParentheses(rawWord);
+                parsedInfo.rubyMap.forEach((reading, kanji) => {
+                    if (!jsonVerifiedRubyMap.has(kanji)) {
+                        jsonVerifiedRubyMap.set(kanji, reading);
+                    }
+                });
+                // meaning / example 内に直接書かれた「漢字（ふりがな）」も収集
+                collectInlineParenRuby(rawMeaning);
+                collectInlineParenRuby(rawExample);
 
                 const wordObj = {
                     id: idx,
                     rawWord: rawWord,
-                    cleanWord: cleanWord,
-                    wordCategory: classifyWordType(cleanWord),
+                    cleanWord: parsedInfo.cleanWord,
+                    preRubyHtml: parsedInfo.preRubyHtml,
+                    extractedReadings: parsedInfo.readings,
+                    altForms: parsedInfo.altForms,
+                    rubyMap: parsedInfo.rubyMap,
+                    wordCategory: classifyWordType(parsedInfo.cleanWord),
                     rawMeaning: rawMeaning,
                     rawExample: rawExample,
                     parsed: false
                 };
 
                 allWordsPool.push(wordObj);
-                if (!wordByIdMap.has(cleanWord)) {
-                    wordByIdMap.set(cleanWord, wordObj);
+                if (!wordByIdMap.has(parsedInfo.cleanWord)) {
+                    wordByIdMap.set(parsedInfo.cleanWord, wordObj);
+                }
+            }
+
+            jsonVerifiedSortedKeys = Array.from(jsonVerifiedRubyMap.keys()).sort((a, b) => b.length - a.length);
+        }
+
+        function collectInlineParenRuby(text) {
+            if (!text) return;
+            const regex = /([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g;
+            let m;
+            while ((m = regex.exec(String(text))) !== null) {
+                const kanji = m[1];
+                const hira = katakanaToHiragana(m[2]);
+                if (!jsonVerifiedRubyMap.has(kanji)) {
+                    jsonVerifiedRubyMap.set(kanji, hira);
                 }
             }
         }
@@ -745,34 +778,49 @@
         }
 
         // ==========================================
-        // ★ ふりがな変換：JSONの括弧書きにあるものだけルビ化（他はふりがななし）
+        // ★ ふりがな変換：words.json 内の記載・読みデータのみを使用
         // ==========================================
-        function convertExplicitJsonRubyOnly(text) {
-            if (!text) return '';
-            // JSON内に「漢字（ふりがな）」と明記されている箇所だけを <ruby> に変換する
-            return String(text).replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
-                const hira = katakanaToHiragana(reading);
-                return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
-            });
-        }
+        function alignKanjiAndKanaReading(cleanSurface, fullReadingHira, rubyMap) {
+            // 例: cleanSurface = "踵を返す", fullReadingHira = "きびすをかえす"
+            // 例: cleanSurface = "引き合いに出す", fullReadingHira = "ひきあいにだす"
+            // 例: cleanSurface = "閉口する", fullReadingHira = "へいこうする"
+            const tokens = cleanSurface.match(/([一-龠々〆ヵヶ]+|[ぁ-んァ-ヶー]+)/g);
+            if (!tokens) return `<ruby>${cleanSurface}<rt>${fullReadingHira}</rt></ruby>`;
 
-        function ensureItemParsed(item) {
-            if (item.parsed) return item;
+            // ひらがな部分（送り仮名や助詞）をアンカーにして正規表現を構築し、各漢字ブロックの読みを正確に切り出す
+            let pattern = '^';
+            const kanjiTokens = [];
+            for (const tok of tokens) {
+                if (/^[一-龠々〆ヵヶ]+$/.test(tok)) {
+                    pattern += '([ぁ-んー]+)';
+                    kanjiTokens.push(tok);
+                } else {
+                    pattern += escapeRegExp(katakanaToHiragana(tok));
+                }
+            }
+            pattern += '$';
 
-            const parsed = parseWordAndParentheses(item.rawWord);
-            item.preRubyHtml = parsed.preRubyHtml;
-            item.extractedReadings = parsed.readings;
-            item.altForms = parsed.altForms;
-            item.rubyMap = parsed.rubyMap;
+            if (kanjiTokens.length > 0) {
+                const m = fullReadingHira.match(new RegExp(pattern));
+                if (m) {
+                    let kIdx = 1;
+                    let html = '';
+                    for (const tok of tokens) {
+                        if (/^[一-龠々〆ヵヶ]+$/.test(tok)) {
+                            const r = m[kIdx++];
+                            rubyMap.set(tok, r);
+                            html += `<ruby>${tok}<rt>${r}</rt></ruby>`;
+                        } else {
+                            html += tok;
+                        }
+                    }
+                    return html;
+                }
+            }
 
-            // meaningやexampleにもJSON由来の括弧ふりがながあればそのまま <ruby> 化
-            item.meaning = convertExplicitJsonRubyOnly(item.rawMeaning);
-            const strippedEx = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').trim();
-            item.example = convertExplicitJsonRubyOnly(strippedEx);
-            item.plainExampleForMask = strippedEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
-            item.parsed = true;
-
-            return item;
+            // 送り仮名等で綺麗に分割できない複合語（例: "竹馬の友" -> "ちくばのとも"）は全体にルビを振る
+            rubyMap.set(cleanSurface, fullReadingHira);
+            return `<ruby>${cleanSurface}<rt>${fullReadingHira}</rt></ruby>`;
         }
 
         function parseWordAndParentheses(rawWord) {
@@ -782,7 +830,7 @@
             const altForms = [];
             const rubyMap = new Map();
 
-            // 1. 直前の漢字に括弧読みがついているケース（例：怪訝（けげん）だ、踵（きびす）を返す）
+            // 1. 漢字の直後に括弧読みがついているケース（例：怪訝（けげん）だ、踵（きびす）を返す）
             preRubyHtml = preRubyHtml.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
                 const hira = katakanaToHiragana(reading);
                 readings.push(hira);
@@ -790,12 +838,12 @@
                 return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
             });
 
-            // 2. 単語全体の後ろに括弧で読みや別表記がついているケース（例：閉口する（へいこうする）、けなげだ（健気だ））
+            // 2. 括弧の中身をすべて走査（例：閉口する（へいこうする）、引き合いに出す（ひきあいにだす）、けなげだ（健気だ））
             const parenRegex = /[（\(](.*?)[）\)]/g;
             let m;
             while ((m = parenRegex.exec(rawWord)) !== null) {
                 const content = m[1].trim();
-                if (/^[ぁ-んァ-ヶー]+$/.test(content)) {
+                if (/^[ぁ-んァ-ヶー・]+$/.test(content)) {
                     const hira = katakanaToHiragana(content);
                     if (!readings.includes(hira)) readings.push(hira);
                 } else if (content) {
@@ -806,24 +854,71 @@
             cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
             preRubyHtml = preRubyHtml.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
 
-            // 単語全体に対して括弧で読みが指定されていた場合（例：「閉口する（へいこうする）」）のみ、その単語の漢字部分にルビを振る
-            if (readings.length === 1 && !preRubyHtml.includes('<ruby>') && /[一-龠々〆ヵヶ]/.test(cleanWord)) {
-                const fullReading = readings[0];
-                const m1 = cleanWord.match(/^([一-龠々〆ヵヶ]+)([ぁ-ん]+)$/);
-                if (m1 && fullReading.endsWith(m1[2]) && fullReading.length > m1[2].length) {
-                    const kReading = fullReading.slice(0, fullReading.length - m1[2].length);
-                    rubyMap.set(m1[1], kReading);
-                    preRubyHtml = `<ruby>${m1[1]}<rt>${kReading}</rt></ruby>${m1[2]}`;
-                } else if (/^[一-龠々〆ヵヶ]+$/.test(cleanWord)) {
-                    rubyMap.set(cleanWord, fullReading);
-                    preRubyHtml = `<ruby>${cleanWord}<rt>${fullReading}</rt></ruby>`;
-                } else {
-                    // 複合語全体の読みがJSONにある場合（例：竹馬の友（ちくばのとも））
-                    preRubyHtml = `<ruby>${cleanWord}<rt>${fullReading}</rt></ruby>`;
-                }
+            // 3. 語彙全体の後ろに読み括弧がついていた場合（例：「踵を返す（きびすをかえす）」「一線を画す（いっせんをかくす）」）
+            //    ひらがなの送り仮名・助詞を手がかりに、すべての漢字部分に正確にルビを割り振る
+            if (readings.length >= 1 && !preRubyHtml.includes('<ruby>') && /[一-龠々〆ヵヶ]/.test(cleanWord)) {
+                preRubyHtml = alignKanjiAndKanaReading(cleanWord, readings[0], rubyMap);
             }
 
             return { cleanWord, preRubyHtml, readings, altForms, rubyMap };
+        }
+
+        // JSON内に書かれた括弧読みと、JSONから抽出した正確な語彙読みだけを文章に適用する
+        function applyJsonOnlyRubyToText(text) {
+            if (!text) return '';
+            // まず文中に直接書かれている「漢字（ふりがな）」を <ruby> 化
+            let str = String(text).replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
+                const hira = katakanaToHiragana(reading);
+                return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
+            });
+
+            if (jsonVerifiedSortedKeys.length === 0 || !/[一-龠々〆ヵヶ]/.test(str)) {
+                return str;
+            }
+
+            // すでに <ruby>...</ruby> やHTMLタグになっている部分を保護しつつ、JSON登録済みの漢字語彙のみルビ化
+            const parts = str.split(/(<ruby>.*?<\/ruby>|<[^>]+>)/g);
+            return parts.map(part => {
+                if (!part || part.startsWith('<')) return part;
+                return part.replace(/[一-龠々〆ヵヶ]{2,}/g, (kanjiBlock) => {
+                    if (jsonVerifiedRubyMap.has(kanjiBlock)) {
+                        return `<ruby>${kanjiBlock}<rt>${jsonVerifiedRubyMap.get(kanjiBlock)}</rt></ruby>`;
+                    }
+                    // 複合語の中の一部にJSON登録済みの熟語が含まれる場合のみ置換
+                    let res = kanjiBlock;
+                    let pos = 0;
+                    let out = '';
+                    while (pos < res.length) {
+                        let matched = false;
+                        for (let len = res.length - pos; len >= 2; len--) {
+                            const sub = res.slice(pos, pos + len);
+                            if (jsonVerifiedRubyMap.has(sub)) {
+                                out += `<ruby>${sub}<rt>${jsonVerifiedRubyMap.get(sub)}</rt></ruby>`;
+                                pos += len;
+                                matched = true;
+                                break;
+                            }
+                        }
+                        if (!matched) {
+                            out += res[pos];
+                            pos++;
+                        }
+                    }
+                    return out;
+                });
+            }).join('');
+        }
+
+        function ensureItemParsed(item) {
+            if (item.parsed) return item;
+
+            item.meaning = applyJsonOnlyRubyToText(item.rawMeaning);
+            const strippedEx = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').trim();
+            item.example = applyJsonOnlyRubyToText(strippedEx);
+            item.plainExampleForMask = strippedEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
+            item.parsed = true;
+
+            return item;
         }
 
         function katakanaToHiragana(str) {
@@ -834,36 +929,36 @@
             return str.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
         }
 
-        // テキスト整形（推測ふりがなは一切つけず、空欄マーカーとJSON由来の<ruby>だけを反映）
         function renderCleanHtmlWithBlanks(text) {
             if (!text) return '';
-            const withExplicitRuby = convertExplicitJsonRubyOnly(String(text));
-            return withExplicitRuby.replace(/【\s*[？\?]\s*】/g, '<span class="blank-box">【　？　】</span>');
+            const withJsonRuby = applyJsonOnlyRubyToText(String(text));
+            return withJsonRuby.replace(/【\s*[？\?]\s*】/g, '<span class="blank-box">【　？　】</span>');
         }
 
-        // 選択肢・正解表示：その語彙のJSONデータにふりがな情報がある場合のみ表示し、なければ漢字そのまま表示
+        // 選択肢・正解表示：その語彙のJSONデータにふりがな情報がある場合のみ表示し、活用形にも適用
         function formatChoiceStringWithRuby(choiceStr, wordObj) {
             ensureItemParsed(wordObj);
             if (!/[一-龠々〆ヵヶ]/.test(choiceStr)) return choiceStr;
 
-            // 基本形と一致し、JSON由来のルビがある場合はそれを表示
+            // 1. 基本形と一致し、JSON由来のルビがある場合はそのまま表示
             if (choiceStr === wordObj.cleanWord && wordObj.preRubyHtml && wordObj.preRubyHtml.includes('<ruby>')) {
                 return wordObj.preRubyHtml;
             }
 
-            // 活用形（例：「踵を返して」「閉口した」）であっても、その単語自身のJSONルビマップにあれば適用
+            // 2. 活用形（例：「踵を返して」「閉口した」「引き合いに出して」）であっても、その単語自身のJSONルビマップを優先適用
+            let result = choiceStr;
             if (wordObj.rubyMap && wordObj.rubyMap.size > 0) {
-                let result = choiceStr;
-                wordObj.rubyMap.forEach((reading, kanji) => {
+                const keys = Array.from(wordObj.rubyMap.keys()).sort((a, b) => b.length - a.length);
+                for (const kanji of keys) {
+                    const reading = wordObj.rubyMap.get(kanji);
                     if (result.includes(kanji)) {
                         result = result.split(kanji).join(`<ruby>${kanji}<rt>${reading}</rt></ruby>`);
                     }
-                });
-                return result;
+                }
             }
 
-            // JSONにふりがな記載がない語彙は余計なふりがなを付けずにそのまま表示
-            return choiceStr;
+            // 3. 残りの未ルビ漢字があれば、JSON登録済み語彙マップから補完
+            return applyJsonOnlyRubyToText(result);
         }
 
         function escapeRegExp(str) {
