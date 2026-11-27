@@ -4,6 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>わくわく3択穴埋めクイズ＆キラキラシール帳</title>
+    <script>
+        window.addEventListener('error', function(e) {
+            var errBox = document.getElementById('loading-error');
+            if (errBox) {
+                errBox.classList.remove('hidden');
+                errBox.innerHTML += '<div><strong>実行エラー:</strong> ' + e.message + ' (行:' + e.lineno + ')</div>';
+            }
+        });
+        window.addEventListener('unhandledrejection', function(e) {
+            var errBox = document.getElementById('loading-error');
+            if (errBox) {
+                errBox.classList.remove('hidden');
+                errBox.innerHTML += '<div><strong>非同期エラー:</strong> ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '</div>';
+            }
+        });
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
@@ -51,7 +67,6 @@
         .shake-effect {
             animation: screenShake 0.4s ease-in-out;
         }
-        /* シールのレア度別キラキラ演出 */
         @keyframes holoShine {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
@@ -92,27 +107,102 @@
 </head>
 <body class="bg-gradient-to-b from-pink-50 via-indigo-50 to-purple-100 text-slate-800 min-h-screen p-3 md:p-6 flex flex-col items-center">
 
-    <!-- 上部ナビゲーションバー（クイズ・シール帳・リベンジノート切り替え） -->
-    <div id="top-nav" class="w-full max-w-2xl bg-white/90 backdrop-blur rounded-2xl shadow-md p-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 hidden border border-pink-100">
-        <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-around sm:justify-start">
-            <button id="nav-quiz-btn" type="button" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm cursor-pointer">
+    <!-- 上部ナビゲーションバー -->
+    <div id="top-nav" class="w-full max-w-2xl bg-white/95 backdrop-blur rounded-2xl shadow-md p-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 hidden border border-pink-100">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-around sm:justify-start">
+            <button id="nav-quiz-btn" type="button" class="px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-indigo-600 text-white shadow-sm cursor-pointer">
                 <span>🎯</span>
                 <span>クイズ</span>
             </button>
-            <button id="nav-sticker-btn" type="button" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 cursor-pointer">
-                <span>📖</span>
-                <span>シール<ruby>帳<rt>ちょう</rt></ruby></span>
-                <span id="nav-sticker-badge" class="bg-pink-500 text-white text-xs px-2 py-0.5 rounded-full font-black">0/24</span>
+            <button id="nav-new-quiz-btn" type="button" class="px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer" title="いつでも新しい10問を最初からスタートします">
+                <span>🏠</span>
+                <span>クイズトップ(新規10問)</span>
             </button>
-            <button id="nav-revenge-btn" type="button" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 cursor-pointer">
+            <button id="nav-sticker-btn" type="button" class="px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 cursor-pointer">
+                <span>📖</span>
+                <span>シール帳</span>
+                <span id="nav-sticker-badge" class="bg-pink-500 text-white text-[11px] px-1.5 py-0.5 rounded-full font-black">0/24</span>
+            </button>
+            <button id="nav-revenge-btn" type="button" class="px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 cursor-pointer">
                 <span>🔮</span>
-                <span>リベンジノート</span>
-                <span id="nav-revenge-badge" class="bg-purple-600 text-white text-xs px-2 py-0.5 rounded-full font-black">0</span>
+                <span>リベンジ</span>
+                <span id="nav-revenge-badge" class="bg-purple-600 text-white text-[11px] px-1.5 py-0.5 rounded-full font-black">0</span>
+            </button>
+            <button id="nav-sync-btn" type="button" class="px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 cursor-pointer">
+                <span>🔐</span>
+                <span>秘密の質問で共有</span>
             </button>
         </div>
-        <div class="hidden sm:flex items-center gap-2 text-xs font-extrabold text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
-            <span>👑 満点回数:</span>
+        <div class="hidden md:flex items-center gap-1.5 text-xs font-extrabold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl">
+            <span>👑 満点:</span>
             <span id="nav-perfect-count">0</span><span>回</span>
+        </div>
+    </div>
+
+    <!-- 🔐 秘密の質問でシール帳共有モーダル -->
+    <div id="sync-modal" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-5 md:p-7 mb-4 hidden animate-pop border-2 border-sky-300">
+        <div class="flex justify-between items-center border-b border-sky-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🔐</span>
+                <h2 class="text-lg md:text-xl font-black text-sky-700">
+                    秘密の質問でシール帳を共有・引き継ぎ
+                </h2>
+            </div>
+            <button id="close-sync-modal-btn" type="button" class="text-slate-400 hover:text-slate-600 font-black text-xl px-2 cursor-pointer">✕</button>
+        </div>
+
+        <p class="text-xs md:text-sm text-slate-600 font-bold leading-relaxed mb-4">
+            「秘密の質問」と「こたえ」をきめて保存しておくと、べつのスマホやタブレットで同じ質問とこたえを入れるだけで、集めたシールやリベンジノートを共有できるよ！<br>
+            <span class="text-emerald-700">※ 同じ端末でページを更新した場合は、シールは自動でそのまま引き継がれます。</span>
+        </p>
+
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 mb-4 space-y-3">
+            <div>
+                <label for="secret-question-select" class="block text-xs font-black text-sky-800 mb-1">
+                    ① 秘密の質問をえらんでね：
+                </label>
+                <select id="secret-question-select" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-sky-300 font-extrabold text-sm md:text-base text-slate-800 bg-white focus:outline-none focus:border-sky-500">
+                    <option value="q1">🍓 いちばん好きな食べ物は？</option>
+                    <option value="q2">🐾 好きな動物（またはペットの名前）は？</option>
+                    <option value="q3">🎨 いちばん好きな色は？</option>
+                    <option value="q4">🎀 好きなキャラクターやアイドルは？</option>
+                    <option value="q5">🎂 自分のたんじょうび（例：5月12日）は？</option>
+                    <option value="q6">🔑 じぶんで決めたひみつの合言葉</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="secret-answer-input" class="block text-xs font-black text-sky-800 mb-1">
+                    ② 質問の「こたえ」を入力してね：
+                </label>
+                <input id="secret-answer-input" type="text" placeholder="例：いちご / ぽち / みずいろ" class="w-full px-4 py-2.5 rounded-xl border-2 border-sky-300 font-black text-base md:text-lg text-slate-800 focus:outline-none focus:border-sky-500 bg-white">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button id="cloud-save-btn" type="button" class="bg-sky-600 hover:bg-sky-700 text-white font-black py-3 px-4 rounded-xl text-sm md:text-base shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>⬆️ この秘密の質問で保存する</span>
+                </button>
+                <button id="cloud-load-btn" type="button" class="bg-pink-500 hover:bg-pink-600 text-white font-black py-3 px-4 rounded-xl text-sm md:text-base shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>⬇️ 別の端末のシールを読み込む</span>
+                </button>
+            </div>
+            <div id="sync-status-msg" class="mt-2 text-xs md:text-sm font-black text-center hidden p-2.5 rounded-xl"></div>
+        </div>
+
+        <!-- じゅもん（バックアップコード）での確実なデータ移行 -->
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 text-xs space-y-2">
+            <p class="font-extrabold text-amber-800">
+                📋 じゅもん（バックアップ文字）で直接コピーして別端末に移す方法：
+            </p>
+            <p class="text-slate-600 font-bold">下の「じゅもん」をコピーしてLINEやメモで別の端末に送り、貼り付けて「復元する」を押すと確実にシールが合体・移行されます。</p>
+            <div class="flex gap-2">
+                <input id="backup-code-text" type="text" readonly class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-600">
+                <button id="copy-backup-btn" type="button" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer shrink-0">コピー</button>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <input id="restore-code-input" type="text" placeholder="別の端末でコピーしたじゅもんをここに貼り付け" class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-700">
+                <button id="apply-restore-btn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer shrink-0">復元する</button>
+            </div>
         </div>
     </div>
 
@@ -120,10 +210,10 @@
     <div id="loading-screen" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl p-8 text-center my-auto">
         <div class="animate-bounce text-5xl mb-4">🎀</div>
         <h1 class="text-2xl font-bold text-indigo-600 mb-3">
-            <ruby>問題<rt>もんだい</rt></ruby>を<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>んでいます...
+            問題を読み込んでいます...
         </h1>
         <p id="loading-status" class="text-slate-600 mb-4 font-bold">
-            プログラムを<ruby>起動<rt>きどう</rt></ruby>しています...
+            プログラムを起動しています...
         </p>
         <div class="w-full bg-slate-200 rounded-full h-3 mb-4 overflow-hidden">
             <div id="loading-bar" class="bg-pink-500 h-3 rounded-full transition-all duration-300" style="width: 15%"></div>
@@ -133,45 +223,40 @@
 
     <!-- 2. メインのクイズ画面 -->
     <div id="quiz-screen" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl p-5 md:p-8 hidden border-2 border-indigo-50">
-        <!-- ヘッダー -->
         <div class="flex flex-wrap justify-between items-center gap-2 mb-4 border-b-2 border-indigo-100 pb-3">
             <div>
                 <div id="mode-indicator-badge" class="inline-block text-xs font-black px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 mb-1">
                     🌟 通常モード（10問満点でシールGET！）
                 </div>
                 <h1 class="text-xl md:text-2xl font-extrabold text-indigo-600">
-                    わくわく3<ruby>択<rt>たく</rt></ruby><ruby>穴埋<rt>あなう</rt></ruby>めクイズ
+                    わくわく3択穴埋めクイズ
                 </h1>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-xs bg-slate-100 text-slate-600 font-bold px-2.5 py-1 rounded-full">
-                    <ruby>全<rt>ぜん</rt></ruby><span id="total-pool-count">0</span><ruby>語<rt>ご</rt></ruby>
+                    全<span id="total-pool-count">0</span>語
                 </span>
                 <div class="bg-orange-100 text-orange-600 font-extrabold px-3.5 py-1.5 rounded-full text-sm md:text-base shadow-sm">
-                    🔥 <span id="score-display">0</span><ruby>問<rt>もん</rt></ruby><ruby>正解<rt>せいかい</rt></ruby>！
+                    🔥 <span id="score-display">0</span>問正解！
                 </div>
             </div>
         </div>
 
-        <!-- 進捗バー -->
         <div class="flex justify-between items-center mb-2 text-sm font-bold text-slate-500">
             <div>だい <span id="current-q-num" class="text-indigo-600 text-lg font-black">1</span> もん / <span id="max-q-num">10</span></div>
-            <div id="pool-status-label"><ruby>未出題<rt>みしゅつだい</rt></ruby>: <span id="remaining-pool-count">0</span><ruby>問<rt>もん</rt></ruby></div>
+            <div id="pool-status-label">未出題: <span id="remaining-pool-count">0</span>問</div>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-2.5 mb-6 overflow-hidden">
             <div id="quiz-progress-bar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
         </div>
 
-        <!-- 問題文ボックス -->
         <div id="question-box" class="text-lg md:text-2xl font-bold leading-loose mb-6 bg-indigo-50/70 p-5 md:p-6 rounded-2xl border-2 border-indigo-200 shadow-inner">
             <div id="question-type-badge" class="inline-block text-xs font-bold bg-indigo-600 text-white px-3 py-1 rounded-lg mb-3"></div>
-            <p id="question-text" class="text-slate-800 leading-[2.3]"></p>
+            <p id="question-text" class="text-slate-800 leading-[2.2]"></p>
         </div>
 
-        <!-- 3択ボタンコンテナ -->
         <div id="choices-container" class="flex flex-col gap-3.5"></div>
 
-        <!-- 解説・次へエリア -->
         <div id="explanation-area" class="hidden mt-7 pt-6 border-t-2 border-dashed border-slate-200 animate-pop">
             <div id="feedback-box" class="rounded-2xl p-5 mb-5 flex items-start gap-4 border-2 bg-emerald-50/90 border-emerald-300">
                 <span id="result-icon" class="text-4xl md:text-5xl shrink-0">🎉</span>
@@ -179,7 +264,7 @@
                     <h2 id="result-title" class="text-xl md:text-2xl font-black mb-1 text-emerald-700"></h2>
                     <p id="revenge-status-notice" class="text-xs md:text-sm font-extrabold text-purple-700 bg-purple-100 px-3 py-1 rounded-lg inline-block mt-1 hidden"></p>
                     <p class="font-bold text-base md:text-lg text-slate-700 mt-2">
-                        【<ruby>正解<rt>せいかい</rt></ruby>】
+                        【正解】
                         <span id="correct-word-display" class="text-2xl md:text-3xl font-extrabold text-rose-600 ml-1 leading-relaxed"></span>
                     </p>
                     <p id="dict-form-note" class="text-xs md:text-sm text-slate-500 font-bold mt-1 hidden"></p>
@@ -188,17 +273,17 @@
 
             <div class="bg-amber-50/90 border-2 border-amber-200 p-5 rounded-2xl text-left mb-6 shadow-sm space-y-3">
                 <div>
-                    <p class="font-bold text-sm text-indigo-600 mb-1">■ <ruby>意味<rt>いみ</rt></ruby>・<ruby>解説<rt>かいせつ</rt></ruby>：</p>
-                    <p id="explanation-meaning" class="text-base md:text-lg text-slate-800 leading-[2.1] font-bold"></p>
+                    <p class="font-bold text-sm text-indigo-600 mb-1">■ 意味・解説：</p>
+                    <p id="explanation-meaning" class="text-base md:text-lg text-slate-800 leading-[2.0] font-bold"></p>
                 </div>
                 <div id="explanation-example-box" class="pt-3 border-t border-amber-200/70 hidden">
-                    <p class="font-bold text-sm text-emerald-700 mb-1">■ <ruby>例文<rt>れいぶん</rt></ruby>：</p>
-                    <p id="explanation-example" class="text-base md:text-lg text-slate-700 leading-[2.1]"></p>
+                    <p class="font-bold text-sm text-emerald-700 mb-1">■ 例文：</p>
+                    <p id="explanation-example" class="text-base md:text-lg text-slate-700 leading-[2.0]"></p>
                 </div>
             </div>
 
             <button id="next-btn" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-extrabold py-4 px-8 rounded-2xl text-xl shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2">
-                <span id="next-btn-text">つぎの<ruby>問題<rt>もんだい</rt></ruby>へすすむ</span> ➡️
+                <span id="next-btn-text">つぎの問題へすすむ</span> ➡️
             </button>
         </div>
     </div>
@@ -207,39 +292,36 @@
     <div id="final-screen" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl p-6 md:p-8 text-center hidden animate-pop border-2 border-pink-100">
         <div id="final-emoji" class="text-6xl mb-3">👑</div>
         <h2 class="text-2xl md:text-3xl font-extrabold text-indigo-600 mb-2">
-            クイズ<ruby>終了<rt>しゅうりょう</rt></ruby>！！
+            クイズ終了！！
         </h2>
         <p id="final-message" class="text-base md:text-lg text-slate-600 font-bold mb-5 leading-relaxed"></p>
 
         <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-orange-200 rounded-2xl p-5 mb-6">
-            <p class="text-sm font-bold text-slate-500 mb-1">あなたの<ruby>最終<rt>さいしゅう</rt></ruby>スコア</p>
+            <p class="text-sm font-bold text-slate-500 mb-1">あなたの最終スコア</p>
             <p class="text-4xl md:text-5xl font-black text-orange-500">
-                <span id="final-score">0</span> / <span id="final-max">10</span> <ruby>問<rt>もん</rt></ruby><ruby>正解<rt>せいかい</rt></ruby>！
+                <span id="final-score">0</span> / <span id="final-max">10</span> 問正解！
             </p>
         </div>
 
-        <!-- 🎁 満点（またはリベンジ全問正解）のご褒美シールガチャボックス -->
         <div id="sticker-reward-section" class="hidden mb-8 bg-gradient-to-b from-pink-50 to-purple-50 border-2 border-pink-300 rounded-3xl p-6 shadow-md animate-pop">
-            <!-- タップ前のプレゼント箱 -->
             <div id="gift-unopened-box" class="py-2">
                 <p class="text-pink-600 font-black text-lg md:text-xl mb-2">
-                    ✨ パーフェクトご<ruby>褒美<rt>ほうび</rt></ruby>が<ruby>届<rt>とど</rt></ruby>いたよ！ ✨
+                    ✨ パーフェクトご褒美が届いたよ！ ✨
                 </p>
                 <p class="text-sm text-slate-600 font-bold mb-4">
-                    プレゼント<ruby>箱<rt>ばこ</rt></ruby>をタップしてシールをゲットしよう！
+                    プレゼント箱をタップしてシールをゲットしよう！
                 </p>
                 <button id="open-gift-btn" type="button" class="gift-bounce text-7xl md:text-8xl py-3 px-6 rounded-3xl bg-white border-4 border-pink-300 shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer">
                     🎁
                 </button>
             </div>
 
-            <!-- タップ後の獲得シール発表 -->
             <div id="gift-opened-box" class="hidden animate-pop">
                 <div id="new-sticker-badge" class="inline-block bg-rose-500 text-white text-xs font-black px-3 py-1 rounded-full mb-2">
                     🎉 NEWシールゲット！！
                 </div>
                 <h3 class="text-xl md:text-2xl font-black text-pink-600 mb-4">
-                    キラキラシールを<ruby>手<rt>て</rt></ruby>に<ruby>入<rt>い</rt></ruby>れたよ！
+                    キラキラシールを手に入れたよ！
                 </h3>
                 <div id="reward-sticker-card" class="w-48 sm:w-56 mx-auto rounded-3xl p-5 mb-4 transition transform hover:scale-105">
                     <div id="reward-sticker-rarity" class="text-xs font-black mb-1"></div>
@@ -248,19 +330,18 @@
                     <div id="reward-sticker-desc" class="text-xs text-slate-600 font-bold mt-2 leading-relaxed"></div>
                 </div>
                 <button id="go-sticker-book-from-result" type="button" class="text-sm font-extrabold text-pink-600 hover:text-pink-700 underline cursor-pointer">
-                    📖 シール<ruby>帳<rt>ちょう</rt></ruby>でコレクションをみる ➡️
+                    📖 シール帳でコレクションをみる ➡️
                 </button>
             </div>
         </div>
 
-        <!-- 惜しくも満点ではなかった場合のリベンジ案内 -->
         <div id="revenge-invite-box" class="hidden mb-6 bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 text-left flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
                 <p class="font-black text-purple-800 text-sm md:text-base">
-                    🔮 まちがえた<ruby>問題<rt>もんだい</rt></ruby>が「リベンジノート」に<ruby>記録<rt>きろく</rt></ruby>されたよ！
+                    🔮 まちがえた問題が「リベンジノート」に記録されたよ！
                 </p>
                 <p class="text-xs text-purple-600 font-bold mt-0.5">
-                    リベンジノートで<ruby>全問正解<rt>ぜんもんせいかい</rt></ruby>すると「リベンジ<ruby>限定<rt>げんてい</rt></ruby>レアシール」がもらえるよ！
+                    リベンジノートで全問正解すると「リベンジ限定レアシール」がもらえるよ！
                 </p>
             </div>
             <button id="go-revenge-from-result" type="button" class="shrink-0 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-sm px-4 py-2.5 rounded-xl shadow cursor-pointer">
@@ -268,17 +349,22 @@
             </button>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <button id="retry-btn" type="button" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-4 px-5 rounded-2xl text-base md:text-lg shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer">
-                🔄 もういちど<ruby>新<rt>あたら</rt></ruby>しい10<ruby>問<rt>もん</rt></ruby>であそぶ
+        <div class="flex flex-col gap-3">
+            <button id="next-10-btn" type="button" class="w-full bg-gradient-to-r from-indigo-600 to-pink-500 hover:from-indigo-700 hover:to-pink-600 text-white font-black py-4 px-6 rounded-2xl text-xl md:text-2xl shadow-xl transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2">
+                <span>➡️ つぎの10問へすすむ！</span>
             </button>
-            <button id="replay-celebration-btn" type="button" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold py-4 px-5 rounded-2xl text-base md:text-lg shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer">
-                🎊 <ruby>花火<rt>はなび</rt></ruby>を<ruby>上<rt>あ</rt></ruby>げる
-            </button>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="retry-btn" type="button" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-2 border-indigo-200 font-extrabold py-3.5 px-5 rounded-2xl text-base shadow-sm transition cursor-pointer">
+                    🏠 クイズトップ（新規10問）
+                </button>
+                <button id="replay-celebration-btn" type="button" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold py-3.5 px-5 rounded-2xl text-base shadow-sm transition cursor-pointer">
+                    🎊 花火を上げる
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- 4. キラキラシール帳画面（第一弾機能） -->
+    <!-- 4. キラキラシール帳画面 -->
     <div id="sticker-book-screen" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl p-5 md:p-8 hidden animate-pop border-2 border-pink-200">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-4 border-b-2 border-pink-100 pb-4">
             <div>
@@ -286,30 +372,28 @@
                     ✨ 10問満点でどんどんレア度がアップ！
                 </span>
                 <h2 class="text-2xl md:text-3xl font-black text-pink-600 mt-1">
-                    📖 わたしのキラキラシール<ruby>帳<rt>ちょう</rt></ruby>
+                    📖 わたしのキラキラシール帳
                 </h2>
             </div>
             <div class="text-right">
                 <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl px-4 py-2">
                     <p class="text-xs font-bold text-pink-500">あつめたシール</p>
                     <p class="text-xl md:text-2xl font-black text-pink-600">
-                        <span id="sticker-collected-count">0</span> / <span id="sticker-total-count">24</span> <ruby>種類<rt>しゅるい</rt></ruby>
+                        <span id="sticker-collected-count">0</span> / <span id="sticker-total-count">24</span> 種類
                     </p>
                 </div>
             </div>
         </div>
 
-        <!-- ランク＆レア度アップ説明バー -->
         <div class="bg-gradient-to-r from-pink-50 via-purple-50 to-indigo-50 border border-pink-200 rounded-2xl p-3.5 mb-5 text-xs md:text-sm font-bold text-slate-700 flex flex-wrap items-center justify-between gap-2">
             <div>
-                🏆 あなたの<ruby>称号<rt>しょうごう</rt></ruby>：<span id="player-title-badge" class="font-black text-indigo-600">ことばの妖精・見習い</span>
+                🏆 あなたの称号：<span id="player-title-badge" class="font-black text-indigo-600">ことばの妖精・見習い</span>
             </div>
             <div class="text-xs text-pink-600 font-extrabold">
                 💡 3回満点ごとにレア以上確定！リベンジクリアで限定★★★★も！
             </div>
         </div>
 
-        <!-- 選択したシールの拡大プレビュー枠 -->
         <div id="sticker-detail-modal" class="hidden mb-6 p-5 rounded-3xl bg-pink-50/80 border-2 border-pink-300 text-center animate-pop">
             <div id="detail-sticker-rarity" class="text-xs font-black mb-1"></div>
             <div id="detail-sticker-emoji" class="text-6xl my-2"></div>
@@ -318,7 +402,6 @@
             <p id="detail-sticker-count" class="text-xs text-pink-600 font-extrabold mt-2"></p>
         </div>
 
-        <!-- シール24枚グリッド -->
         <div id="sticker-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 md:gap-4 mb-6"></div>
 
         <button id="back-to-quiz-from-sticker" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-4 rounded-2xl text-lg shadow-md cursor-pointer">
@@ -326,7 +409,7 @@
         </button>
     </div>
 
-    <!-- 5. ひみつのリベンジノート画面（第二弾機能） -->
+    <!-- 5. ひみつのリベンジノート画面 -->
     <div id="revenge-note-screen" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl p-5 md:p-8 hidden animate-pop border-2 border-purple-200">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-4 border-b-2 border-purple-100 pb-4">
             <div>
@@ -339,33 +422,31 @@
             </div>
             <div class="flex gap-2">
                 <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl px-3.5 py-2 text-center">
-                    <p class="text-xs font-bold text-purple-500">のこりの<ruby>言葉<rt>ことば</rt></ruby></p>
-                    <p class="text-xl font-black text-purple-700"><span id="revenge-word-count">0</span><ruby>語<rt>ご</rt></ruby></p>
+                    <p class="text-xs font-bold text-purple-500">のこりの言葉</p>
+                    <p class="text-xl font-black text-purple-700"><span id="revenge-word-count">0</span>語</p>
                 </div>
                 <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3.5 py-2 text-center">
-                    <p class="text-xs font-bold text-emerald-600">マスター<ruby>済<rt>ず</rt></ruby>み</p>
-                    <p class="text-xl font-black text-emerald-700"><span id="mastered-word-count">0</span><ruby>語<rt>ご</rt></ruby></p>
+                    <p class="text-xs font-bold text-emerald-600">マスター済み</p>
+                    <p class="text-xl font-black text-emerald-700"><span id="mastered-word-count">0</span>語</p>
                 </div>
             </div>
         </div>
 
         <div class="bg-purple-50/90 border border-purple-200 rounded-2xl p-4 mb-5 text-sm font-bold text-slate-700 leading-relaxed">
             💡 <strong>リベンジノートのひみつ：</strong><br>
-            クイズでまちがえた<ruby>問題<rt>もんだい</rt></ruby>がここにたまるよ！「リベンジクイズ」で<ruby>正解<rt>せいかい</rt></ruby>するとノートから<ruby>消<rt>き</rt></ruby>えて、さらに<strong>リベンジクイズで<ruby>全問正解<rt>ぜんもんせいかい</rt></ruby>すると特別なレアシール</strong>がもらえるよ！
+            クイズでまちがえた問題がここにたまるよ！「リベンジクイズ」で正解するとノートから消えて、さらに<strong>リベンジクイズで全問正解すると特別なレアシール</strong>がもらえるよ！
         </div>
 
-        <!-- リベンジクイズ開始ボタン -->
         <div class="mb-6">
             <button id="start-revenge-quiz-btn" type="button" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-black py-4 px-6 rounded-2xl text-lg md:text-xl shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2">
-                <span>🔥 リベンジクイズに<ruby>挑戦<rt>ちょうせん</rt></ruby>する！</span>
+                <span>🔥 リベンジクイズに挑戦する！</span>
             </button>
         </div>
 
-        <!-- 間違えた言葉の復習カードリスト -->
         <div id="revenge-empty-state" class="text-center py-10 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 mb-6 hidden">
             <div class="text-5xl mb-3">🌈</div>
-            <p class="text-lg font-black text-slate-700">いまリベンジする<ruby>問題<rt>もんだい</rt></ruby>はゼロだよ！すごい！</p>
-            <p class="text-sm text-slate-500 font-bold mt-1">通常クイズでどんどん<ruby>新<rt>あたら</rt></ruby>しい<ruby>言葉<rt>ことば</rt></ruby>にチャレンジしよう！</p>
+            <p class="text-lg font-black text-slate-700">いまリベンジする問題はゼロだよ！すごい！</p>
+            <p class="text-sm text-slate-500 font-bold mt-1">通常クイズでどんどん新しい言葉にチャレンジしよう！</p>
         </div>
 
         <div id="revenge-list-container" class="space-y-3 max-h-[420px] overflow-y-auto pr-1 mb-6"></div>
@@ -408,26 +489,25 @@
         let currentQuestionIndex = 0;
         let currentScore = 0;
         let isQuestionAnswered = false;
-        let isRevengeMode = false; // 通常モードかリベンジモードか
+        let isRevengeMode = false;
         let pendingRewardSticker = null;
-        let customRubyDict = new Map();
-        let sortedDictKeys = [];
         let audioCtx = null;
 
-        // ユーザーのセーブデータ（LocalStorage保存）
+        // ユーザーのセーブデータ（既存の kotoba_quiz_save_v1 をそのまま引き継ぎます）
         let userSave = {
+            secretQuestionId: 'q1',
+            passphrase: '',
             perfectCount: 0,
             revengeClearCount: 0,
             masteredCount: 0,
-            stickers: {},      // { stickerId: count }
-            revengeWords: []   // 間違えた問題の word.cleanWord リスト
+            stickers: {},
+            revengeWords: []
         };
 
         // ==========================================
-        // 全24種類のキラキラシールカタログ（小4〜5女子向け）
+        // 全24種類のキラキラシールカタログ
         // ==========================================
         const STICKER_CATALOG = [
-            // ★1 ノーマル（かわいい動物＆スイーツ）
             { id: 's01', name: 'いちごショート', emoji: '🍰', rarity: 1, desc: 'あまくておいしいご褒美ケーキ！最初の1歩だね！' },
             { id: 's02', name: 'ふわふわ子うさぎ', emoji: '🐰', rarity: 1, desc: 'ぴょんぴょん跳ねる元気なうさぎさんシール！' },
             { id: 's03', name: 'さくらんぼツインズ', emoji: '🍒', rarity: 1, desc: '仲良しふたごのさくらんぼ。いいことがあるかも！' },
@@ -437,7 +517,6 @@
             { id: 's07', name: 'カラフルキャンディ', emoji: '🍬', rarity: 1, desc: '勉強のあとの甘いごほうびキャンディ！' },
             { id: 's08', name: 'のんびりパンダ', emoji: '🐼', rarity: 1, desc: 'マイペースにコツコツがんばるあなたを応援！' },
 
-            // ★★2 レア（キラキラ宝石＆おしゃれコスメ）
             { id: 's09', name: 'ピンクリボン', emoji: '🎀', rarity: 2, desc: 'キラキラ輝く魔法のシルクリボン！' },
             { id: 's10', name: 'ジュエルルージュ', emoji: '💄', rarity: 2, desc: 'ちょっぴり大人っぽい宝石コスメシール！' },
             { id: 's11', name: 'ラブリーハート', emoji: '💖', rarity: 2, desc: '光り輝くスパークルハート！笑顔になれるよ！' },
@@ -446,18 +525,16 @@
             { id: 's14', name: 'フェアリーバタフライ', emoji: '🦋', rarity: 2, desc: '幸せを運んでくる青い宝石のちょうちょ！' },
             { id: 's15', name: 'クリスタルダイヤ', emoji: '💎', rarity: 2, desc: 'あなたの努力と同じくらい澄んだ輝き！' },
 
-            // ★★★3 スーパーレア（ゆめかわ魔法＆星空）
-            { id: 's16', name: 'ペガサスユニコーン', emoji: '🦄', rarity: 3, desc: '虹の空を駆ける幻のユニコーン！見つけたら超ラッキー！' },
-            { id: 's17', name: 'スターライトタクト', emoji: '🪄', rarity: 3, desc: 'どんな難しい言葉もひらめく魔法のステッキ！' },
-            { id: 's18', name: 'オーロラレインボー', emoji: '🌈', rarity: 3, desc: '7色に輝く奇跡のオーロラシール！' },
-            { id: 's19', name: 'シューティングスター', emoji: '🌠', rarity: 3, desc: '願いごとがかなう特大の流れ星シール！' },
-            { id: 's20', name: 'ムーンキャッスル', emoji: '🏰', rarity: 3, desc: '雲の上にある秘密のプリンセスキャッスル！' },
+            { id: 's16', name: 'ユニコーンファンタジー', emoji: '🦄', rarity: 3, desc: '虹の橋を駆ける幻のユニコーンシール！' },
+            { id: 's17', name: 'マジカルステッキ', emoji: '🪄', rarity: 3, desc: 'どんな難しい言葉もひらめく魔法の杖！' },
+            { id: 's18', name: 'シューティングスター', emoji: '🌠', rarity: 3, desc: '願いごとがきっと叶う特別な流れ星！' },
+            { id: 's19', name: 'オーロラマーメイド', emoji: '🧜‍♀️', rarity: 3, desc: '七色の海で歌うプリンセスマーメイド！' },
+            { id: 's20', name: 'フェアリーキャッスル', emoji: '🏰', rarity: 3, desc: '雲の上に浮かぶキラキラのお城シール！' },
 
-            // ★★★★4 ウルトラレア（伝説＆リベンジ限定シール）
-            { id: 's21', name: 'クイーンティアラ', emoji: '👑', rarity: 4, desc: 'ことばの女王様にだけ贈られる伝説のティアラ！' },
-            { id: 's22', name: 'クリスタルオーブ', emoji: '🔮', rarity: 4, desc: '【リベンジ限定】苦手を克服した勇者に輝く魔法の水晶！', revengeOnly: true },
-            { id: 's23', name: 'エンジェルウィング', emoji: '🪽', rarity: 4, desc: '【リベンジ限定】あきらめない心が生み出した天使のつばさ！', revengeOnly: true },
-            { id: 's24', name: 'ギャラクシースター', emoji: '🌌', rarity: 4, desc: '宇宙すべての知識を照らす最高ランクの伝説シール！' }
+            { id: 's21', name: 'プリンセスクラウン', emoji: '👑', rarity: 4, desc: '言葉のプリンセスに贈られる最高ランクの王冠！' },
+            { id: 's22', name: 'ギャラクシーオーロラ', emoji: '🌌', rarity: 4, desc: '宇宙のきらめきを閉じ込めた幻のホログラムシール！' },
+            { id: 's23', name: '奇跡のクリスタルオーブ', emoji: '🔮', rarity: 4, revengeOnly: true, desc: '【リベンジ限定】苦手を克服した勇者にだけ輝く魔法の水晶！' },
+            { id: 's24', name: 'ロイヤルエンジェルウィング', emoji: '🪽', rarity: 4, revengeOnly: true, desc: '【リベンジ限定】あきらめない心が生み出した伝説の天使の翼！' }
         ];
 
         const FUN_SITUATIONS = [
@@ -469,22 +546,20 @@
             "発明家の博士がうなずきながら言ったよ！"
         ];
 
-        const CORE_RUBY_RAW = "問題:もんだい|準備:じゅんび|語彙:ごい|意味:いみ|例文:れいぶん|解説:かいせつ|正解:せいかい|言葉:ことば|適切:てきせつ|場面:ばめん|名探偵:めいたんてい|事件解決:じけんかいけつ|宇宙船:うちゅうせん|通信:つうしん|魔法学校:まほうがっこう|試験:しけん|冒険:ぼうけん|決定戦:けっていせん|発明家:はつめいか|博士:はかせ|自分:じぶん|他人:たにん|相手:あいて|気持ち:きもち|態度:たいど|様子:ようす|物事:ものごと|状態:じょうたい|関係:かんけい|社会:しゃかい|人間:にんげん|生活:せいかつ|仕事:しごと|勉強:べんきょう|努力:どりょく|結果:けっか|成功:せいこう|失敗:しっぱい|理由:りゆう|原因:げんいん|目的:もくてき|方法:ほうほう|計画:けいかく|意見:いけん|主張:しゅちょう|判断:はんだん|理解:りかい|説明:せつめい|表現:ひょうげん|感情:かんじょう|知識:ちしき|能力:のうりょく|技術:ぎじゅつ|経験:けいけん|歴史:れきし|文化:ぶんか|自然:しぜん|環境:かんきょう|世界:せかい|時代:じだい|将来:しょうらい|過去:かこ|現在:げんざい|時間:じかん|場所:ばしょ|周囲:しゅうい|世間:せけん|人々:ひとびと|友人:ゆうじん|友達:ともだち|家族:かぞく|両親:りょうしん|子供:こども|子ども:こども|先生:せんせい|生徒:せいと|学校:がっこう|会社:かいしゃ|社長:しゃちょう|上司:じょうし|部下:ぶか|仲間:なかま|試合:しあい|勝負:しょうぶ|練習:れんしゅう|点数:てんすう|合格:ごうかく|満点:まんてん|本当:ほんとう|事実:じじつ|嘘:うそ|秘密:ひみつ|約束:やくそく|規則:きそく|常識:じょうしき|価値:かち|利益:りえき|損害:そんがい|お金:おかね|財産:ざいさん|不平:ふへい|不満:ふまん|不安:ふあん|心配:しんぱい|恐怖:きょうふ|驚き:おどろき|喜び:よろこび|悲しみ:かなしみ|怒り:いかり|笑顔:えがお|涙:なみだ|表情:ひょうじょう|顔色:かおいろ|声:こえ|話:はなし|会話:かいわ|議論:ぎろん|質問:しつもん|返事:へんじ|回答:かいとう|言い訳:いいわけ|批判:ひはん|非難:ひなん|反省:はんせい|後悔:こうかい|我慢:がまん|遠慮:えんりょ|油断:ゆだん|緊張:きんちょう|安心:あんしん|満足:まんぞく|期待:きたい|希望:きぼう|理想:りそう|現実:げんじつ|特徴:とくちょう|性質:せいしつ|性格:せいかく|才能:さいのう|実力:じつりょく|自信:じしん|誇り:ほこり|名誉:めいよ|立場:たちば|責任:せきにん|義務:ぎむ|権利:けんり|自由:じゆう|平等:びょうどう|平和:へいわ|戦争:せんそう|事件:じけん|事故:じこ|危険:きけん|安全:あんぜん|問題点:もんだいてん|解決:かいけつ|対策:たいさく|確認:かくにん|注意:ちゅうい|必要:ひつよう|重要:じゅうよう|大切:たいせつ|特別:とくべつ|普通:ふつう|当たり前:あたりまえ|偶然:ぐうぜん|必然:ひつぜん|具体的:ぐたいてき|抽象的:ちゅうしょうてき|客観的:きゃっかんてき|主観的:しゅかんてき|相対的:そうたいてき|絶対的:ぜったいてき|積極的:せっきょくてき|消極的:しょうきょくてき|肯定的:こうていてき|否定的:ひていてき|野蛮:やばん|粗野:そや|乱暴:らんぼう|不幸:ふこう|苦労話:くろうばなし|損失:そんしつ|兄弟:きょうだい|関心事:かんしんじ|プロ野球:ぷろやきゅう|出来杉君:できすぎくん|市長:しちょう|挨拶:あいさつ|怪訝:けげん|不審:ふしん|吟味:ぎんみ|偽善:ぎぜん|善人:ぜんにん|注目:ちゅうもく|忠告:ちゅうこく|行動:こうどう|途方:とほう|手立:てだ|諸刃:もろは|剣:つるぎ|原子力:げんしりょく|宿題:しゅくだい|一線:いっせん|境界:きょうかい|商品:しょうひん|画期的:かっきてき|新製品:しんせいひん|冗談:じょうだん|焦燥:しょうそう|焦燥感:しょうそうかん|遅刻:ちこく|次:つぎ|文:ぶん|入:はい|選:えら|表:あらわ|最:もっと|大正解:だいせいかい|読:よ|覚:おぼ|踵:きびす|返:かえ|去:さ|引き合:ひきあ|出:だ|胸:むね|借:か|顔:かお|立:た|折:お|合:あ|高:たか|閉口:へいこう|暮:く|画:かく|興:きょう|身に:みに|埋:う|絶対:ぜったい|相対:そうたい|象徴:しょうちょう|要旨:ようし|水:みず|清算:せいさん|精算:せいさん|普遍:ふへん|放心:ほうしん|上気:じょうき|無力感:むりょくかん|猜疑心:さいぎしん|推:お|知:し|角:かど|要領:ようりょう|得:え|故人:こじん|容貌:ようぼう|承認欲求:しょうにんよっきゅう|幻滅:げんめつ|空元気:からげんき|痛々:いたいた|足元:あしもと|火:ひ|焼:や|多様性:たようせい|保証:ほしょう|保障:ほしょう|拍子抜:ひょうしぬ|美醜:びしゅう|健気:けなげ|思惑:おもわく|指弾:しだん|肯定:こうてい|呆然:ぼうぜん|固辞:こじ|至上:しじょう|喚起:かんき|介在:かいざい|牧歌的:ぼっかてき|気休:きやす|正当化:せいとうか|唇:くちびる|献身:けんしん|心:こころ|逆説:ぎゃくせつ|鶏:にわとり|卵:たまご|始末:しまつ|負:お|場当:ばあ|逼迫:ひっぱく|風流:ふうりゅう|示唆:しさ|毅然:きぜん|胸騒:むなさわ|代弁:だいべん|同胞:どうほう|本末転倒:ほんまつてんとう|屈託:くったく|慈悲:じひ|血:ち|気:き|引:ひ|卑屈:ひくつ|享受:きょうじゅ|洗練:せんれん|脚色:きゃくしょく|食:く|不断:ふだん|皮肉:ひにく|端的:たんてき|自己欺瞞:じこぎまん|気立:きだ|良:よ|耳目:じもく|集:あつ|勇み足:いさみあし|寄与:きよ|是非:ぜひ|特殊:とくしゅ|非対称:ひたいしょう|還元:かんげん|質的:しつてき|因果応報:いんがおうほう|因果:いんが|曖昧模糊:あいまいもこ|好意的:こういてき|即物的:そくぶつてき|皆無:かいむ|啓示:けいじ|起伏:きふく|緊縮:きんしゅく|聖域:せいいき|横柄:おうへい|血肉化:けつにくか|骨肉:こつにく|苦笑:くしょう|視点:してん|横行:おうこう|今生:こんじょう|別:わか|先見:せんけん|明:めい|虚勢:きょせい|張:は|喧伝:けんでん|盲点:もうてん|端緒:たんしょ|従容:しょうよう|牽制:けんせい|蛍雪:けいせつ|功:こう|悪:わる|定義:ていぎ|定石:じょうせき|急勾配:きゅうこうばい|願:がん|楽観的:らっかんてき|悲観的:ひかんてき|謙虚:けんきょ|真偽:しんぎ|立役者:たてやくしゃ|小手先:こてさき|愛嬌:あいきょう|感嘆:かんたん|安堵:あんど|傲慢:ごうまん|常套句:じょうとうく|吹聴:ふいちょう|批評:ひひょう|拷問:ごうもん|足:あし|向:む|寝:ね|屈辱:くつじょく|卑劣:ひれつ|優越感:ゆうえつかん|劣等感:れっとうかん|億劫:おっくう|発奮:はっぷん|見解:けんかい|相違:そうい|偲:しの|斜:しゃ|構:かま|竹馬:ちくば|友:とも|生々:なまなま|断絶:だんぜつ|面映:おもは|鼻:はな|鳴:な|嘲笑:ちょうしょう|臆:おく|沿革:えんかく|矯:た|牛:うし|殺:ころ|清:きよ|魚:うお|建前:たてまえ|安易:あんい|断片的:だんぺんてき|自覚的:じかくてき|落:お|思い上:おもいあ|逆上:ぎゃくじょう|目:め|老練:ろうれん|未曾有:みぞう|倫理:りんり|典型的:てんけいてき|失笑:しっしょう|不服:ふふく|服従:ふくじゅう|感服:かんぷく|図星:ずぼし|正鵠:せいこく|的:まと|射:い|嘆:なげ|端正:たんせい|後:うし|がく然:がくぜん|既成事実:きせいじじつ|奔放:ほんぽう|狼狽:ろうばい|古参:こさん|檀家:だんか|抗:あらが|経済:けいざい|畏敬:いけい|嗚咽:おえつ|衝動的:しょうどうてき|合理的:ごうりてき|固有:こゆう|勤勉:きんべん|負荷:ふか|慈悲深:じひぶか|じょう舌:じょうぜつ|前近代的:ぜんきんだいてき|通:かよ|親方:おやかた|万感:ばんかん|一期一会:いちごいちえ|反旗:はんき|頭角:とうかく|現:あらわ|死活問題:しかつもんだい|歯:は|微笑:びしょう|仰:あお|先入観:せんにゅうかん|情:じょう|歴然:れきぜん|整然:せいぜん|一朝一夕:いっちょういっせき|安直:あんちょく|懸念:けねん|拾得:しゅうとく|体系:たいけい|連帯:れんたい|称揚:しょうよう|一過性:いっかせい|色:いろ|未明:みめい|多岐:たき|漠然:ばくぜん|不世出:ふせいしゅつ|袋小路:ふくろこうじ|曲者:くせもの|搾取:さくしゅ|陳腐:ちんぷ|端:たん|発:はっ|尊厳:そんげん|共時的:きょうじてき|振:ふ|切々:せつせつ|委託:いたく|功罪:こうざい|氷山:ひょうざん|一角:いっかく|天真爛漫:てんしんらんまん|成算:せいさん|辛辣:しんらつ|体現:たいげん|妥協:だきょう|烙印:らくいん|押:お|警鐘:けいしょう|三々五々:さんさんごご|去就:きょしゅう|成就:じょうじゅ|独善的:どくぜんてき|島国根性:しまぐにこんじょう|含蓄:がんちく|機微:きび|布石:ふせき|案:あん|規範:きはん|錯綜:さくそう|相殺:そうさい|汎用性:はんようせい|姑息:こそく|執拗:しつよう|凡庸:ぼんよう|当:あ|決然:けつぜん|泰然自若:たいぜんじじゃく|自嘲:じちょう|歓心:かんしん|買:か|収:しゅう|抑揚:よくよう|本位:ほんい|画策:かくさく|兆候:ちょうこう|予断:よだん|流言飛語:りゅうげんひご|潜在的:せんざいてき|顕在化:けんざいか|露呈:ろてい|女中:じょちゅう|面食:めんく|殺生:せっしょう|枚挙:まいきょ|暇:いとま|辛酸:しんさん|暴露:ばくろ|名状:めいじょう|息:いき|並:なら|出藍:しゅつらん|誉:ほま|杜撰:ずさん|言:い|主従関係:しゅじゅうかんけい|板:いた|生態系:せいたいけい|意気投合:いきとうごう|叱咤:しった|口:くち|摂理:せつり|名:な|産婆:さんば|零落:れいらく|身代:しんだい|寡婦:かふ|大儀:たいぎ|蓋然性:がいぜんせい|手:て|快哉:かいさい|叫:さけ|憮然:ぶぜん|言下:げんか|果敢:かかん|霞:かすみ|時雨:しぐれ|肩:かた|怒:いか|割愛:かつあい|巧緻性:こうちせい|血肉:けつにく|虚心坦懐:きょしんたんかい|快活:かいかつ|下火:したび|神聖:しんせい|重荷:おもに|臨界:りんかい|戯曲:ぎきょく|体系化:たいけいか|博物学:はくぶつがく|下心:したごころ|門外漢:もんがいかん|取り入:とりい|郷愁:きょうしゅう|天衣無縫:てんいむほう|荒唐無稽:こうとうむけい|空前絶後:くうぜんぜつご|紋切:もんき|型:がた|一般:いっぱん|所以:ゆえん|委曲:いきょく|尽:つ|不可分:ふかぶん|客体:きゃくたい|恣意的:しいてき|忌避:きひ|啓蒙主義:けいもうしゅぎ|腐心:ふしん|自己同一性:じこどういつせい|弁証法:べんしょうほう|止揚:しよう|生返事:なまへんじ|関:せき|山:やま|大勢:たいせい|呵責:かしゃく|趨勢:すうせい|意匠:いしょう|造化:ぞうか|予後:よご|弁:わきま|営々:えいえい|修辞:しゅうじ|統御:とうぎょ|企図:きと|秩序:ちつじょ|八卦:はっけ|乾坤一擲:けんこんいってき|有機的:ゆうきてき|陶然:とうぜん|高尚:こうしょう|治水:ちすい|凪:なぎ|外堀:そとぼり|全幅:ぜんぷく|寸暇:すんか|制御:せいぎょ|物憂:ものう|頭:あたま|下:さ|紛:まが|寓話:ぐうわ|萌芽:ほうが|援用:えんよう|皇国史観:こうこくしかん|斟酌:しんしゃく|捨象:しゃしょう|実存:じつぞん|臥薪嘗胆:がしんしょうたん|恣意:しい|提起:ていき|間引:まび|年配:ねんぱい|意思疎通:いしそつう|医者:いしゃ|不養生:ふようじょう|花:はな|赤:あか|能:のう|鷹:たか|爪:つめ|隠:かく|一理:いちり|一計:いっけい|対峙:たいじ|歩:ある|痛感:つうかん|一概:いちがい|投影:とうえい|物理学:ぶつりがく|精通:せいつう|対称:たいしょう|対照:たいしょう|念:ねん|台風一過:たいふういっか|四苦八苦:しくはっく|相づち:あいづち|打:う|骨:ほね|大義:たいぎ|峠:とうげ|不意:ふい|義理:ぎり|高名:こうめい|肉体労働:にくたいろうどう|模索:もさく|生真面目:きまじめ|我:わ|意:い|主義:しゅぎ|案の定:あんのじょう|憂:ゆう|同情:どうじょう|望郷:ぼうきょう|抑制:よくせい|高圧的:こうあつてき|天性:てんせい|凝視:ぎょうし|後味:あとあじ|口実:こうじつ|信仰:しんこう|下宿:げしゅく|細:ほそ|むく:むく|対照的:たいしょうてき|思案:じあん|毛頭:もうとう|秀:ひい|自負:じふ|感慨:かんがい|釘:くぎ|切実:せつじつ|縁取:ふちど|多勢:たぜい|無勢:ぶぜい|敬遠:けいえん|淡:あわ|意気地:いくじ|鈍感:どんかん|従来:じゅうらい|能率:のうりつ|需要:じゅよう|供給:きょうきゅう|不可欠:ふかけつ|資本主義:しほんしゅぎ|委:ゆだ|趣:おもむき|主体的:しゅたいてき|能動的:のうどうてき|月影:つきかげ|早:はや|嫉妬:しっと|何食:なに食|親密:しんみつ|雲散霧消:うんさんむしょう|慕:した|諭:さと|協調:きょうちょう|生計:せいけい|者:もの|繊細:せんさい|拮抗:きっこう|悲観:ひかん|恐縮:きょうしゅく|水かけ論:みずかけろん|払拭:ふっしょく|二項対立:にこうたいりつ|一義的:いちぎてき|専:もっぱ|創造:そうぞう|協調性:きょうちょうせい|融通:ゆうずう|一網打尽:いちもうだじん|最:さい|自明:じめい|刻一刻:こくいっこく|新陳代謝:しんちんたいしゃ|偏在:へんざい|島:しま|殺風景:さっぷうけい|得意:とくい|面目:めんぼく|奪:うば|赤面:せきめん|優柔不断:ゆうじゅうふだん|一目置:いちもくお|羨望:せんぼう|神妙:しんみょう|殊勝:しゅしょう|心苦:こころぐる|弱肉強食:じゃくにくきょうしょく|有史以来:ゆうしいらい|従属:じゅうぞく|原点:げんてん|野暮:やぼ|風光明媚:ふうこうめいび|委細:いさい|腹:はら|割:わ|気前:きまえ|見返:みかえ|非情:ひじょう|鼓舞:こぶ|失望:しつぼう|物:もの|大仰:おおぎょう|露骨:ろこつ|人:ひと|没頭:ぼっとう|耳:みみ|金輪際:こんりんざい|相対化:そうたいか|如実:にょじつ|大手を振:おおてをふ|剣幕:けんまく|配偶者:はいぐうしゃ|お灸:おきゅう|釈然:しゃくぜん|試金石:しきんせき|長丁場:ながちょうば|拝読:はいどく|祝辞:しゅくじ|不憫:ふびん|譲歩:じょうほ|根:ね|持:も|主観:しゅかん|客観:きゃっかん|動揺:どうよう|先住民:せんじゅうみん|理不尽:りふじん|離散:りさん|法則:ほうそく|自律:じりつ|危惧:きぐ|固執:こしつ|適応:てきおう|同調圧力:どうちょうあつりょく|交錯:こうさく|平板:へいばん|進退:しんたい|虚:きょ|優生学:ゆうせいがく|捨て鉢:すてばち|一般的:いっぱんてき|一瞥:いちべつ|内面化:ないめんか|遍在:へんざい|一瀉千里:いっしゃせんり|博覧強記:はくらんきょうき|森羅万象:しんらばんしょう|築:きず|表象:ひょうしょう|第三世界:だいさんせかい|転回:てんかい|一般化:いっぱんか|可塑性:かそせい|機制:きせい|措定:そてい|僥倖:ぎょうこう|露悪的:ろあくてき|気宇壮大:きうそうだい|当意即妙:とういそくみょう|勾配:こうばい|活:かつ|雅:みやび|句会:くかい|後援会:こうえんかい|お鉢:おはち|回:まわ|利:き|髪:がみ|桃:もも|節句:せっく|観念:かんねん|予兆:よちょう|物色:ぶっしょく|身上:しんじょう|百:ひゃく|承知:しょうち|必然性:ひつぜんせい|悠然:ゆうぜん|生来:せいらい|年相応:としそうおう|奔走:ほんそう|閉塞感:へいそくかん|憤:いきどお|試算:しさん|燕尾服:えんびふく|頑:がん|居候:いそうろう|生き字引:いきじびき|精巧:せいこう|眉:まゆ|唾:つば|元来:がんらい|仮想:かそう|等身大:とうしんだい|活劇:かつげき|忌:い|同調:どうちょう|統計:とうけい|提言:ていげん|好奇心:こうきしん|試行錯誤:しこうさくご|快:こころよ|遊牧:ゆうぼく|均質:きんしつ|所作:しょさ|転換:てんかん|建設的:けんせつてき|瀬:せ|共鳴:きょうめい|第三者:だいさんしゃ|猫:ねこ|開き直:ひらきなお|円満:えんまん|並列:へいれつ|検討:けんとう|空々:そらぞら|円滑:えんかつ|物質:ぶっしつ|精神:せいしん|中腹:ちゅうふく|喪失:そうしつ|起因:きいん|衰退:すいたい|対象化:たいしょうか|切り売:きりう|無為:むい|昇華:しょうか|解脱:げだつ|転機:てんき|矯正:きょうせい|媒介:ばいかい|亀裂:きれつ|切磋琢磨:せっさたくま|持て余:もてあま|流暢:りゅうちょう|頓狂:とんきょう|失態:しったい|分:ぶん|堂:どう|軽蔑:けいべつ|過程:かてい|共同体:きょうどうたい|一部始終:いちぶしじゅう|一人称:いちにんしょう|忌み嫌:いみきら|弁護:べんご|以心伝心:いしんでんしん|泣き寝入:なきねい|平静:へいせい|装:よそお|先人:せんじん|致命的:ちめいてき|折:おり|隔:へだ|超越:ちょうえつ|直:なお|未練:みれん|利便性:りべんせい|講演:こうえん|意義:いぎ|適宜:てきぎ|当惑:とうわく|補償:ほしょう|提唱:ていしょう|倦怠:けんたい|握:にぎ|消費:しょうひ|金:かね|糸目:いとめ|堪:こた|申し分:もうしぶん|道化:どうけ|生業:なりわい|代名詞:だいめいし|否:いな|統率:とうそつ|界隈:かいわい|肥沃:ひよく|誘引:ゆういん|搭載:とうさい|懐:ふところ|懐柔:かいじゅう|庇護:ひご|口吻:こうふん|代物:しろもの|血相:けっそう|変:か|徒党:ととう|組:く|悪辣:あくらつ|輩:やから|温床:おんしょう|永続的:えいぞくてき|義憤:ぎふん|用心棒:ようじんぼう|謹慎:きんしん|不謹慎:ふきんしん|希求:ききゅう|見取り図:みとりず|必然的:ひつぜんてき|愕然:がくぜん|干渉:かんしょう|措置:そち|低級:ていきゅう|存亡:そんぼう|織り込:おりこ|味:あじ|切:き|感傷:かんしょう|黙殺:もくさつ|走馬灯:そうまとう|尋常:じんじょう|私見:しけん|待遇:たいぐう|対義語:たいぎご|葛藤:かっとう|帳尻:ちょうじり|幅:はば|余地:よち|垣間見:かいまみ|受容:じゅよう|無造作:むぞうさ|無頓着:むとんじゃく|権威:けんい|逸脱:いつだつ|挫折:ざせつ|執着:しゅうちゃく|分不相応:ぶんふそうおう|かい離:かいり|音:ね|上:あ|棒:ぼう|朱:しゅ|交:まじ|超然:ちょうぜん|白々:しらじら|包括:ほうかつ|巣:す|懐疑心:かいぎしん|顔:がお|百害:ひゃくがい|一利:いちり|他者性:たしゃせい|過小評価:かしょうひょうか|断念:だんねん|加担:かたん|見:み|確固:かっこ|否応:いやおう|ドラ息子:どらむすこ|親近感:しんきんかん|高揚:こうよう|罪悪感:ざいあくかん|神経質:しんけいしつ|共感:きょうかん|毒:どく|体裁:ていさい|提供:ていきょう|苦笑:にがわら|浅:あさ|可視化:かしか|民主主義:みんしゅしゅぎ|擬人化:ぎじんか|粒:つぶ|均一性:きんいつせい|生:は|抜:ぬ|居間:いま|他人行儀:たにんぎょうぎ|ダメ押:だめお|札付:ふだつ|恩:おん|従順:じゅうじゅん|恒常性:こうじょうせい|多分:たぶん|無精者:ぶしょうもの|透視:とうし|一肌脱:ひとはだぬ|憂き目:うきめ|高:こう|興:きょう|乗:の|機知:きち|富:と|四肢:しし|かけ値:かけね|模倣:もほう|辟易:へきえき|目移:めうつ|非認知能力:ひにんちのうりょく|平易:へいい|独壇場:どくだんじょう|泥棒:どろぼう|捕:と|縄:なわ|威厳:いげん|相容:あいい|手玉:てだま|取:と|車:くるま|横車:よこぐるま|机上:きじょう|空論:くうろん|傍目:はため|切望:せつぼう|向学心:こうがくしん|無難:ぶなん|丸:まる|異端:いたん|狂喜乱舞:きょうきらんぶ|非:ひ|狡猾:こうかつ|根幹:こんかん|自虐:じぎゃく|叩き上:たたきあ|分岐点:ぶんきてん|前兆:ぜんちょう|劣勢:れっせい|二足:にそく|二:に|楽観:らっかん|事象:じしょう|不都合:ふつごう|明白:めいはく|一画:いっかく|小売店:こうりてん|形容:けいよう|支離滅裂:しりめつれつ|無邪気:むじゃき|律儀:りちぎ|促:うなが|未開:みかい|有象無象:うぞうむぞう|海:うみ|再現性:さいげんせい|悠々自適:ゆうゆうじてき|顕著:けんちょ|物理的:ぶつりてき|存外:ぞんがい|軌:き|一:いつ|通底:つうてい|瞠目:どうもく|周縁:しゅうえん|類型的:るいけいてき|裏打:うらう|得々:とくとく|分節化:ぶんせつか|殊:こと|抽象:ちゅうしょう|具体:ぐたい|投機:とうき|原風景:げんふうけい|前衛的:ぜんえいてき|衒学的:げんがくてき|奇:き|疎:うと|浮:う|期:き|慇懃無礼:いんぎんぶれい|賢:さか|吝嗇:りんしょく|お座:おざ|不埒:ふらち|悔恨:かいこん|煩悶:はんもん|醍醐味:だいごみ|造詣:ぞうけい|功名心:こうみょうしん|首肯:しゅこう|惰性:だせい|転嫁:てんか|合理主義:ごうりしゅぎ|非合理:ひごうり|刻苦:こっく|徴候:ちょうこう|渾然:こんぜん|未踏:みとう|没個性:ぼっこせい|間主観:かんしゅかん|寓意:ぐうい|所与:しょよ|収斂:しゅうれん|刹那:せつな|帰依:きえ|巷:ちまた|前衛:ぜんえい|瑕疵:かし|野放図:のほうず|一蹴:いっしゅう|衒:てら|無謬性:むびゅうせい|無知蒙昧:むちもうまい|啓蒙:けいもう|悟性:ごせい|非対称性:ひたいしょうせい|往来:おうらい|人口:じんこう|膾炙:かいしゃ|通時的:つうじてき|敬虔:けいけん|分節性:ぶんせつせい|安逸:あんいつ|当座:とうざ|お里:おさと|擁:よう|暇乞:いとまご|位相:いそう|慰:なぐさ|拘泥:こうでい|封建的:ほうけんてき|名工:めいこう|一致団結:いっちだんけつ|柔軟:じゅうなん|他愛:たわい|孤独:こどく|自立:じりつ|安泰:あんたい|理屈:りくつ|見放:みはな|立ちすく:たちすく|保守:ほしゅ|唯一無二:ゆいいつむに|気高:けだか|閉鎖:へいさ|未知:みち|気難:きむずか|図々:ずうずう|情:なさ|着眼:ちゃくがん|独創的:どくそうてき|往々:おうおう|対処:たいしょ|解釈:かいしゃく|実践:じっせん|家督:かとく|標準語:ひょうじゅんご|辺鄙:へんぴ|引け目:ひけめ|心外:しんがい|頑迷:がんめい|純粋:じゅんすい|支持:しじ|玉石混交:ぎょくせきこんこう|一方的:いっぽうてき|至上主義:しじょうしゅぎ|甚:はなは|至極:しごく|追い打:おいう|崇高:すうこう|夢:ゆめ|躊躇:ちゅうちょ|無残:むざん|侮辱:ぶじょく|中堅:ちゅうけん|人事:じんじ|敢行:かんこう|婉曲:えんきょく|潤滑油:じゅんかつゆ|誠意:せいい|仲立:なかだ|感性:かんせい|普遍的:ふへんてき|誠実:せいじつ|知見:ちけん|事寄:ことよ|取り直:とりなお|余人:よじん|代:か|没個性的:ぼっこせいてき|下手:したて|聞:き|気詰:きづ|脅威:きょうい|堂々巡:どうどうめぐ|不甲斐:ふがい|肝:きも|銘:めい|資質:ししつ|則:のっと|対照実験:たいしょうじっけん|並行:へいこう|感慨深:かんがいぶか|緊迫:きんぱく|市場価値:しじょうかち|分相応:ぶんそうおう|第一義:だいいちぎ|お家芸:おいえげい|響:ひび|込:こ|華奢:きゃしゃ|喧嘩両成敗:けんかりょうせいばい|興味本位:きょうみほんい|脱帽:だつぼう|忠誠:ちゅうせい|誇張:こちょう|愚:ぐ|骨頂:こっちょう|翻意:ほんい|倒錯:とうさく|円熟:えんじゅく|閑却:かんきゃく|腰:こし|職人:しょくにん|見下:みくだ|不測:ふそく|臨機応変:りんきおうへん|舞:ま|句:く|継:つ|素地:そじ|鑑:かんが|刺:さ|秘密裏:ひみつり|社交界:しゃこうかい|名士:めいし|写実的:しゃじつてき|標準化:ひょうじゅんか|湛:たた|開陳:かいちん|得心:とくしん|俎上:そじょう|思い詰:おもいつ|気色:けしき|厄介:やっかい|破天荒:はてんこう|滑稽:こっけい|欺瞞:ぎまん|敷居:しきい|常軌:じょうき|逸:いっ|逸材:いつざい|男勝:おとこまさ|悄然:しょうぜん|成:な|果:は|お涙頂戴:おなみだちょうだい|八百長:やおちょう|虎視眈々:こしたんたん|帰納:きのう|演繹:えんえき|鼻持:はなも|俗物:ぞくぶつ|先天的:せんてんてき|後天的:こうてんてき|惨状:さんじょう|社交辞令:しゃこうじれい|日常茶飯事:にちじょうさはんじ|周期:しゅうき|市民権:しみんけん|偏見:へんけん|変調:へんちょう|お門違:おかどちが|倫理観:りんりかん|時局:じきょく|交歓:こうかん|酩酊:めいてい|簡潔:かんけつ|美学:びがく|臭:くさ|蓋:ふた|相場:そうば|合理化:ごうりか|歯切:はぎ|所在:しょざい|塩梅:あんばい|生態:せいたい|感傷的:かんしょうてき|厭世感:えんせいかん|難色:なんしょく|躍起:やっき|悪び:わるび|認知:にんち|見当:けんとう|神童:しんどう|恐れ多:おそれおお|畏怖:いふ|喪失感:そうしつかん|俯瞰:ふかん|過大評価:かだいひょうか|素性:すじょう|恒常的:こうじょうてき|利害関係:りがいかんけい|多義的:たぎてき|必須:ひっす|営為:えいい|仰:おお|淡々:たんたん|機運:きうん|代替:だいたい|前者:ぜんしゃ|後者:こうしゃ|全能:ぜんのう|白日:はくじつ|契機:けいき|萎縮:いしゅく|恰幅:かっぷく|専売特許:せんばいとっきょ|平時:へいじ|督促:とくそく|文脈:ぶんみゃく|忖度:そんたく|家父長制:かふちょうせい|柄:がら|肌感覚:はだかんかく|玉:たま|転:ころ|情緒:じょうちょ|逡巡:しゅんじゅん|あ然:あぜん|至上命題:しじょうめいだい|一枚岩:いちまいいわ|一笑:いっしょう|付:ふ|強面:こわもて|無機的:むきてき|均衡:きんこう|聖霊:せいれい|朗々:ろうろう|難儀:なんぎ|矛盾:むじゅん|錦:にしき|御旗:みはた|行きず:いきず|処世術:しょせいじゅつ|事なかれ主義:ことなかれしゅぎ|穏便:おんびん|出し抜:だしぬ|幾何学的:きかがくてき|謙遜:けんそん|不遜:ふそん|禁:きん|粗相:そそう|憧憬:しょうけい|悪目立:わるめだ|共依存:きょういそん|奔流:ほんりゅう|一介:いっかい|一目散:いちもくさん|暫定的:ざんていてき|履行:りこう|合理:ごうり|彗星:すいせい|依存:いぞん|雑草魂:ざっそうだましい|境遇:きょうぐう|漫然:まんぜん|器量:きりょう|推奨:すいしょう|一抹:いちまつ|洗:あら|携行:けいこう|寛容:かんよう|主体性:しゅたいせい|舌鼓:したつづみ|断腸:だんちょう|画一的:かくいつてき|杞憂:きゆう|蛇足:だそく|圧巻:あつかん|腹積:はらづ|局所的:きょくしょてき|確信犯:かくしんはん|破顔一笑:はがんいっしょう|絶体絶命:ぜったいぜつめい|不明:ふめい|恥:は|二元論:にげんろん|心身二元論:しんしんにげんろん|首:くび|要素還元主義:ようそかんげんしゅぎ|系:けい|奇特:きとく|通念:つうねん|読書百遍意自:どくしょひゃっぺんいおの|沽券:こけん|関:かか|待機:たいき|沖:おき|調子:ちょうし|口調:くちょう|巻:ま|背筋:せすじ|土手:どて|登竜門:とうりゅうもん|裕福:ゆうふく|気取:きど|由来:ゆらい|間接的:かんせつてき|好意:こうい|厳:おごそ|合点:がてん|憤慨:ふんがい|養子:ようし|自暴自棄:じぼうじき|主体:しゅたい|性急:せいきゅう|高飛車:たかびしゃ|威光:いこう|上目遣:うわめづか|削:けず|助太刀:すけだち|優劣:ゆうれつ|発端:ほったん|怠惰:たいだ|笑:え|目尻:めじり|弊害:へいがい|市場:しじょう|画一化:かくいつか|信奉:しんぽう|類型:るいけい|辺境:へんきょう|被写体:ひしゃたい|虚栄心:きょえいしん|見積:みつも|卑下:ひげ|受動的:じゅどうてき|変節:へんせつ|広義:こうぎ|行水:ぎょうずい|犬猿:けんえん|馬:うま|百聞:ひゃくぶん|一見:いっけん|三つ子:みつご|瓜:うり|日進月歩:にっしんげっぽ|不言実行:ふげんじっこう|八方美人:はっぽうびじん|千差万別:せんさばんべつ|一心同体:いっしんどうたい|心機一転:しんきいってん|単刀直入:たんとうちょくにゅう|漁夫:ぎょふ|他山:たざん|石:いし|五十歩百歩:ごじっぽひゃっぽ|背水:はいすい|陣:じん|水魚:すいぎょ|感:かん|細心:さいしん|流動的:りゅうどうてき|他流試合:たりゅうじあい|絶妙:ぜつみょう|千鳥足:ちどりあし|溺愛:できあい|過保護:かほご|隔離:かくり|真人間:まにんげん|絶句:ぜっく|再構成:さいこうせい|刷:す|満州:まんしゅう|闘病:とうびょう|筆跡:ひっせき|広報:こうほう|罪:つみ|全体主義:ぜんたいしゅぎ|養女:ようじょ|気丈:きじょう|有無:うむ|推敲:すいこう|疑心暗鬼:ぎしんあんき|品:しな|その日暮:そのひぐ|利己的:りこてき|老成:ろうせい|区別:くべつ|分別:ふんべつ|目頭:めがしら|裏腹:うらはら|根負:こんま|静観:せいかん|一端:いったん|無機質:むきしつ|伯父:おじ|願い下:ねがいさ|揶揄:やゆ|塞翁:さいおう|堰:せき|人道的:じんどうてき|呑:の|厚顔無恥:こうがんむち|最期:さいご|正視:せいし|反面教師:はんめんきょうし|坊主憎:ぼうずにく|袈裟:けさ|復権:ふっけん|空恐:そらおそ|排他的:はいたてき|排斥:はいせき|現金:げんきん|輪:わ|水:みず|鳥:とり|自粛:じしゅく|仰々:ぎょうぎょう|食傷:しょくしょう|属人的:ぞくじんてき|根回:ねまわ|罵倒:ばとう|給仕:きゅうじ|従者:じゅうしゃ|適者生存:てきしゃせいぞん|感受性:かんじゅせい|砂上:さじょう|楼閣:ろうかく|由緒:ゆいしょ|世俗化:せぞくか|傍観:ぼうかん|混沌:こんとん|束の間:つかのま|惜:お|進呈:しんてい|関数:かんすう|理性:りせい|泣き所:なきどころ|他力本願:たりきほんがん|無垢:むく|中枢:ちゅうすう|驚嘆:きょうたん|豪語:ごうご|派生:はせい|特化:とっか|風土:ふうど|傍若無人:ぼうじゃくぶじん|雨降:あめふ|地固:じかた|脈:みゃく|縁側:えんがわ|廊下:ろうか|不誠実:ふせいじつ|不承不承:ふしょうぶしょう|引導:いんどう|渡:わた|口角:こうかく|遺影:いえい|邪推:じゃすい|相好:そうごう|崩:くず|破綻:はたん|待:ま|大目玉:おおめだま|気負:きお|片棒:かたぼう|絶対化:ぜったいか|面:つら|反語:はんご|垣根:かきね|君子:くんし|命名:めいめい|袖:そで|帰結:きけつ|主客二元論:しゅきゃくにげんろん|付和雷同:ふわらいどう|孟母三遷:もうぼさんせん|教:おし|威:い|狐:きつね|昔:むかし|杵柄:きねづか|示威:じい|村八分:むらはちぶ|慮:おもんぱか|孤立無援:こりつむえん|雑踏:ざっとう|明鏡止水:めいきょうしすい|固唾:かたず|諸行無常:しょぎょうむじょう|温故知新:おんこちしん|自画自賛:じがじさん|虎の巻:とらのまき|欲目:よくめ|公然:こうぜん|自己顕示:じこけんじ|聡明:そうめい|盲信:もうしん|不器用:ぶきよう|他律的:たりつてき|諌:いさ|琴線:きんせん|悪弊:あくへい|好個:こうこ|静養:せいよう|包摂:ほうせつ|拙速:せっそく|盲目的:もうもくてき|皆目:かいもく|列挙:れっきょ|我に返:われにかえ|虫:むし|矢面:やおもて|度外視:どがいし|仏頂面:ぶっちょうづら|承:うけたまわ|鶏口:けいこう|牛後:ぎゅうご|社会主義:しゃかいしゅぎ|周到:しゅうとう|敬服:けいふく|近視眼的:きんしがんてき|確執:かくしつ|心酔:しんすい|摘発:てきはつ|系譜:けいふ|悠久:ゆうきゅう|俊敏:しゅんびん|依拠:いきょ|含意:がんい|寵児:ちょうじ|共産主義:きょうさんしゅぎ|垂涎:すいぜん|欠如:けつじょ|体:てい|亜流:ありゅう|報復:ほうふく|画一性:かくいつせい|拍車:はくしゃ|杭:くい|殉:じゅん|此岸:しがん|彼岸:ひがん|呻吟:しんぎん|不逞:ふてい|殺気立:さっきだ|散:ち|元:もと|子:こ|教義:きょうぎ|露見:ろけん|起承転結:きしょうてんけつ|小生意気:こなまいき|野心:やしん|不毛:ふもう|犬:いぬ|値踏:ねぶ|追認:ついにん|愛想:あいそ|空手形:からてがた";
-
         const VERB_CONJUGATIONS = {
-            'う': ['わない', 'わなかった', 'わず', 'います', 'いました', 'う', 'えば', 'おう', 'って', 'った', 'ったり', 'っちゃう', 'っている', 'っていた', 'い'],
-            'く': ['かない', 'かなかった', 'かず', 'きます', 'きました', 'く', 'けば', 'こう', 'いて', 'いた', 'いたり', 'いちゃう', 'いている', 'いていた', 'き'],
-            'ぐ': ['がない', 'がなかった', 'がず', 'ぎます', 'ぎました', 'ぐ', 'げば', 'ごう', 'いで', 'いだ', 'いだり', 'いでいる', 'いでいた', 'ぎ'],
-            'す': ['さない', 'さなかった', 'さず', 'します', 'しました', 'す', 'せば', 'そう', 'して', 'した', 'したり', 'しちゃう', 'している', 'していた', 'し', 'される', 'された', 'させる', 'させた'],
-            'つ': ['たない', 'たなかった', 'たず', 'ちます', 'ちました', 'つ', 'てば', 'とう', 'って', 'った', 'ったり', 'っている', 'っていた', 'ち'],
-            'ぬ': ['なない', 'ななかった', 'なず', 'にます', 'にました', 'ぬ', 'ねば', 'のう', 'んで', 'んだ', 'んだり', 'んでいる', 'んでいた', 'に'],
-            'ぶ': ['ばない', 'ばなかった', 'ばず', 'びます', 'びました', 'ぶ', 'べば', 'ぼう', 'んで', 'んだ', 'んだり', 'んでいる', 'んでいた', 'び'],
-            'む': ['まない', 'まなかった', 'まず', 'みます', 'みました', 'む', 'めば', 'もう', 'んで', 'んだ', 'んだり', 'んでいる', 'んでいた', 'み'],
-            'る': ['らない', 'らなかった', 'らず', 'ります', 'りました', 'る', 'れば', 'ろう', 'って', 'った', 'ったり', 'っている', 'っていた', 'り', 'ない', 'なかった', 'ず', 'ます', 'ました', 'れば', 'よう', 'て', 'た', 'たり', 'ている', 'ていた', 'られる', 'られた', 'させる', 'させた']
+            'う': ['わない', 'わなかった', 'わず', 'います', 'いました', 'う', 'って', 'った', 'えば', 'おう', 'える', 'われる', 'わせる', 'い'],
+            'く': ['かない', 'かなかった', 'かず', 'きます', 'きました', 'く', 'いて', 'いた', 'けば', 'こう', 'ける', 'かれる', 'かせる', 'き'],
+            'ぐ': ['がない', 'がなかった', 'がず', 'ぎます', 'ぎました', 'ぐ', 'いで', 'いだ', 'げば', 'ごう', 'げる', 'がれる', 'がせる', 'ぎ'],
+            'す': ['さない', 'さなかった', 'さず', 'します', 'しました', 'す', 'して', 'した', 'せば', 'そう', 'せる', 'される', 'させる', 'し'],
+            'つ': ['たない', 'たなかった', 'たず', 'ちます', 'ちました', 'つ', 'って', 'った', 'てば', 'とう', 'てる', 'たれる', 'たせる', 'ち'],
+            'ぬ': ['なない', 'ななかった', 'なず', 'にます', 'にました', 'ぬ', 'んで', 'んだ', 'ねば', 'のう', 'ねる', 'なれる', 'なせる', 'に'],
+            'ぶ': ['ばない', 'ばなかった', 'ばず', 'びます', 'びました', 'ぶ', 'んで', 'んだ', 'べば', 'ぼう', 'べる', 'ばれる', 'ばせる', 'び'],
+            'む': ['まない', 'まなかった', 'まず', 'みます', 'みました', 'む', 'んで', 'んだ', 'めば', 'もう', 'める', 'まれる', 'ませる', 'み'],
+            'る': ['らない', 'らなかった', 'らず', 'ります', 'りました', 'る', 'って', 'った', 'れば', 'ろう', 'れる', 'られる', 'らせる', 'り', 'ない', 'なかった', 'ず', 'ます', 'ました', 'て', 'た', 'よう', 'させる']
         };
 
         // ==========================================
-        // セーブデータの読み書き（LocalStorage）
+        // セーブデータの読み書き（既存シールをそのまま保護・継承）
         // ==========================================
         function loadSaveData() {
             try {
@@ -492,6 +567,8 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     userSave = {
+                        secretQuestionId: String(parsed.secretQuestionId || 'q1'),
+                        passphrase: String(parsed.passphrase || ''),
                         perfectCount: Number(parsed.perfectCount || 0),
                         revengeClearCount: Number(parsed.revengeClearCount || 0),
                         masteredCount: Number(parsed.masteredCount || 0),
@@ -505,11 +582,43 @@
             updateNavBadges();
         }
 
+        function getCombinedSecretKey() {
+            const qId = userSave.secretQuestionId || 'q1';
+            const ans = (userSave.passphrase || '').trim();
+            if (!ans) return '';
+            return `${qId}__${ans}`;
+        }
+
         function saveUserData() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(userSave));
+                const combinedKey = getCombinedSecretKey();
+                if (combinedKey && typeof window.syncSaveToCloudSilently === 'function') {
+                    window.syncSaveToCloudSilently(combinedKey, userSave);
+                }
             } catch (e) {}
             updateNavBadges();
+        }
+
+        function mergeSaveData(incoming) {
+            if (!incoming || typeof incoming !== 'object') return;
+            userSave.perfectCount = Math.max(userSave.perfectCount || 0, Number(incoming.perfectCount || 0));
+            userSave.revengeClearCount = Math.max(userSave.revengeClearCount || 0, Number(incoming.revengeClearCount || 0));
+            userSave.masteredCount = Math.max(userSave.masteredCount || 0, Number(incoming.masteredCount || 0));
+
+            const mergedStickers = { ...userSave.stickers };
+            if (incoming.stickers && typeof incoming.stickers === 'object') {
+                Object.keys(incoming.stickers).forEach(k => {
+                    mergedStickers[k] = Math.max(mergedStickers[k] || 0, Number(incoming.stickers[k] || 0));
+                });
+            }
+            userSave.stickers = mergedStickers;
+
+            if (Array.isArray(incoming.revengeWords)) {
+                const set = new Set([...userSave.revengeWords, ...incoming.revengeWords]);
+                userSave.revengeWords = Array.from(set);
+            }
+            saveUserData();
         }
 
         function updateNavBadges() {
@@ -539,13 +648,6 @@
             try {
                 loadSaveData();
 
-                CORE_RUBY_RAW.split('|').forEach(pair => {
-                    const idx = pair.indexOf(':');
-                    if (idx > 0) {
-                        customRubyDict.set(pair.slice(0, idx), pair.slice(idx + 1));
-                    }
-                });
-
                 statusEl.textContent = 'words.json を読み込んでいます...';
                 barEl.style.width = '50%';
 
@@ -573,7 +675,7 @@
                     rawText = document.getElementById('fallback-json-data').textContent;
                 }
 
-                statusEl.textContent = '問題データとふりがな辞書を準備しています...';
+                statusEl.textContent = '問題データを準備しています...';
                 barEl.style.width = '85%';
 
                 const cleanJsonText = rawText.replace(/^\uFEFF/, '').trim();
@@ -585,7 +687,6 @@
                     throw new Error(`有効な問題データが ${allWordsPool.length} 件しかありません。`);
                 }
 
-                rebuildSortedDictKeys();
                 barEl.style.width = '100%';
 
                 document.getElementById('total-pool-count').textContent = allWordsPool.length;
@@ -598,12 +699,6 @@
                 errorEl.classList.remove('hidden');
                 errorEl.innerHTML = `<div><strong>読み込みエラー:</strong><br>${err.message}</div>`;
             }
-        }
-
-        function rebuildSortedDictKeys() {
-            sortedDictKeys = Array.from(customRubyDict.keys())
-                .filter(k => k && /[一-龠々〆ヵヶ]/.test(k))
-                .sort((a, b) => b.length - a.length);
         }
 
         function fastLoadWordsJson(rawData) {
@@ -620,9 +715,6 @@
 
                 if (!rawWord || !rawMeaning) continue;
                 if (rawWord === '語彙' && rawMeaning === '意味') continue;
-
-                preRegisterReadingsFromRawWord(rawWord);
-                extractInlineReadingsFromText(rawMeaning);
 
                 const cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
 
@@ -652,83 +744,35 @@
             return 'noun';
         }
 
-        function preRegisterReadingsFromRawWord(rawWord) {
-            if (!rawWord.includes('（') && !rawWord.includes('(')) return;
-
-            const inlineRegex = /([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー]+)[）\)]/g;
-            let m;
-            while ((m = inlineRegex.exec(rawWord)) !== null) {
-                customRubyDict.set(m[1], katakanaToHiragana(m[2]));
-            }
-
-            const tailMatch = rawWord.match(/^([^（\(]+)[（\(]([ぁ-んァ-ヶー]+)[）\)]([^（\(]*)$/);
-            if (tailMatch) {
-                const basePart = tailMatch[1].trim();
-                const fullReading = katakanaToHiragana(tailMatch[2].trim());
-                alignKanjiAndReading(basePart, fullReading);
-            }
-        }
-
-        function alignKanjiAndReading(surface, reading) {
-            if (!surface || !reading) return;
-            if (/^[一-龠々〆ヵヶ]+$/.test(surface)) {
-                customRubyDict.set(surface, reading);
-                return;
-            }
-            const m1 = surface.match(/^([一-龠々〆ヵヶ]+)([ぁ-ん]+)$/);
-            if (m1 && reading.endsWith(m1[2]) && reading.length > m1[2].length) {
-                customRubyDict.set(m1[1], reading.slice(0, reading.length - m1[2].length));
-                return;
-            }
-            const tokens = surface.match(/[一-龠々〆ヵヶ]+|[^一-龠々〆ヵヶ]+/g);
-            if (!tokens) return;
-            let regexStr = '^';
-            const kanjiTokens = [];
-            tokens.forEach(tk => {
-                if (/^[一-龠々〆ヵヶ]+$/.test(tk)) {
-                    kanjiTokens.push(tk);
-                    regexStr += '([ぁ-んー]+?)';
-                } else {
-                    regexStr += escapeRegExp(katakanaToHiragana(tk));
-                }
+        // ==========================================
+        // ★ ふりがな変換：JSONの括弧書きにあるものだけルビ化（他はふりがななし）
+        // ==========================================
+        function convertExplicitJsonRubyOnly(text) {
+            if (!text) return '';
+            // JSON内に「漢字（ふりがな）」と明記されている箇所だけを <ruby> に変換する
+            return String(text).replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
+                const hira = katakanaToHiragana(reading);
+                return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
             });
-            regexStr += '$';
-            try {
-                const match = reading.match(new RegExp(regexStr));
-                if (match) {
-                    kanjiTokens.forEach((kt, i) => {
-                        if (match[i + 1]) customRubyDict.set(kt, match[i + 1]);
-                    });
-                }
-            } catch (e) {}
         }
 
         function ensureItemParsed(item) {
             if (item.parsed) return item;
 
             const parsed = parseWordAndParentheses(item.rawWord);
-            extractInlineReadingsFromText(item.rawMeaning);
-            extractInlineReadingsFromText(item.rawExample);
-
             item.preRubyHtml = parsed.preRubyHtml;
             item.extractedReadings = parsed.readings;
             item.altForms = parsed.altForms;
-            item.meaning = item.rawMeaning.replace(/[（\(]([ぁ-んァ-ヶー]+)[）\)]/g, '');
-            item.example = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').replace(/[（\(]([ぁ-んァ-ヶー]+)[）\)]/g, '').trim();
+            item.rubyMap = parsed.rubyMap;
+
+            // meaningやexampleにもJSON由来の括弧ふりがながあればそのまま <ruby> 化
+            item.meaning = convertExplicitJsonRubyOnly(item.rawMeaning);
+            const strippedEx = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').trim();
+            item.example = convertExplicitJsonRubyOnly(strippedEx);
+            item.plainExampleForMask = strippedEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
             item.parsed = true;
 
             return item;
-        }
-
-        function extractInlineReadingsFromText(text) {
-            if (!text || (!text.includes('（') && !text.includes('('))) return;
-            const regex = /([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー]+)[）\)]/g;
-            let m;
-            while ((m = regex.exec(text)) !== null) {
-                if (m[1] && m[2]) {
-                    customRubyDict.set(m[1], katakanaToHiragana(m[2]));
-                }
-            }
         }
 
         function parseWordAndParentheses(rawWord) {
@@ -736,14 +780,17 @@
             let preRubyHtml = rawWord;
             const readings = [];
             const altForms = [];
+            const rubyMap = new Map();
 
-            preRubyHtml = preRubyHtml.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (match, kanji, reading) => {
+            // 1. 直前の漢字に括弧読みがついているケース（例：怪訝（けげん）だ、踵（きびす）を返す）
+            preRubyHtml = preRubyHtml.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
                 const hira = katakanaToHiragana(reading);
                 readings.push(hira);
-                customRubyDict.set(kanji, hira);
+                rubyMap.set(kanji, hira);
                 return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
             });
 
+            // 2. 単語全体の後ろに括弧で読みや別表記がついているケース（例：閉口する（へいこうする）、けなげだ（健気だ））
             const parenRegex = /[（\(](.*?)[）\)]/g;
             let m;
             while ((m = parenRegex.exec(rawWord)) !== null) {
@@ -759,11 +806,24 @@
             cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
             preRubyHtml = preRubyHtml.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
 
-            if (readings.length >= 1) {
-                alignKanjiAndReading(cleanWord, readings[0]);
+            // 単語全体に対して括弧で読みが指定されていた場合（例：「閉口する（へいこうする）」）のみ、その単語の漢字部分にルビを振る
+            if (readings.length === 1 && !preRubyHtml.includes('<ruby>') && /[一-龠々〆ヵヶ]/.test(cleanWord)) {
+                const fullReading = readings[0];
+                const m1 = cleanWord.match(/^([一-龠々〆ヵヶ]+)([ぁ-ん]+)$/);
+                if (m1 && fullReading.endsWith(m1[2]) && fullReading.length > m1[2].length) {
+                    const kReading = fullReading.slice(0, fullReading.length - m1[2].length);
+                    rubyMap.set(m1[1], kReading);
+                    preRubyHtml = `<ruby>${m1[1]}<rt>${kReading}</rt></ruby>${m1[2]}`;
+                } else if (/^[一-龠々〆ヵヶ]+$/.test(cleanWord)) {
+                    rubyMap.set(cleanWord, fullReading);
+                    preRubyHtml = `<ruby>${cleanWord}<rt>${fullReading}</rt></ruby>`;
+                } else {
+                    // 複合語全体の読みがJSONにある場合（例：竹馬の友（ちくばのとも））
+                    preRubyHtml = `<ruby>${cleanWord}<rt>${fullReading}</rt></ruby>`;
+                }
             }
 
-            return { cleanWord, preRubyHtml, readings, altForms };
+            return { cleanWord, preRubyHtml, readings, altForms, rubyMap };
         }
 
         function katakanaToHiragana(str) {
@@ -774,60 +834,36 @@
             return str.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
         }
 
-        function applyBuiltinRubyToPlainSegment(segment) {
-            if (!segment || !/[一-龠々〆ヵヶ]/.test(segment)) return segment;
-            let work = segment;
-            const replacements = [];
-
-            for (let i = 0; i < sortedDictKeys.length; i++) {
-                const key = sortedDictKeys[i];
-                if (work.includes(key)) {
-                    const reading = customRubyDict.get(key);
-                    if (reading) {
-                        const token = `\uE000${replacements.length}\uE001`;
-                        replacements.push(`<ruby>${key}<rt>${reading}</rt></ruby>`);
-                        work = work.split(key).join(token);
-                        if (!/[一-龠々〆ヵヶ]/.test(work)) break;
-                    }
-                }
-            }
-            return work.replace(/\uE000(\d+)\uE001/g, (_, idx) => replacements[Number(idx)]);
-        }
-
-        function addFuriganaToAllKanji(text) {
+        // テキスト整形（推測ふりがなは一切つけず、空欄マーカーとJSON由来の<ruby>だけを反映）
+        function renderCleanHtmlWithBlanks(text) {
             if (!text) return '';
-            const BLANK_TOKEN = '___QUIZ_BLANK_BOX___';
-            let workText = String(text);
-
-            workText = workText.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー]+)[）\)]/g, (_, k, r) => {
-                const hira = katakanaToHiragana(r);
-                customRubyDict.set(k, hira);
-                return `<ruby>${k}<rt>${hira}</rt></ruby>`;
-            });
-
-            workText = workText.replace(/【\s*[？\?]\s*】/g, BLANK_TOKEN);
-
-            const parts = workText.split(/(<ruby>.*?<\/ruby>|<[^>]+>)/g);
-            workText = parts.map(part => part.startsWith('<') ? part : applyBuiltinRubyToPlainSegment(part)).join('');
-
-            return workText.replace(new RegExp(BLANK_TOKEN, 'g'), '<span class="blank-box">【　？　】</span>');
+            const withExplicitRuby = convertExplicitJsonRubyOnly(String(text));
+            return withExplicitRuby.replace(/【\s*[？\?]\s*】/g, '<span class="blank-box">【　？　】</span>');
         }
 
+        // 選択肢・正解表示：その語彙のJSONデータにふりがな情報がある場合のみ表示し、なければ漢字そのまま表示
         function formatChoiceStringWithRuby(choiceStr, wordObj) {
             ensureItemParsed(wordObj);
             if (!/[一-龠々〆ヵヶ]/.test(choiceStr)) return choiceStr;
 
-            if (choiceStr === wordObj.cleanWord && wordObj.preRubyHtml) {
-                return addFuriganaToAllKanji(wordObj.preRubyHtml);
+            // 基本形と一致し、JSON由来のルビがある場合はそれを表示
+            if (choiceStr === wordObj.cleanWord && wordObj.preRubyHtml && wordObj.preRubyHtml.includes('<ruby>')) {
+                return wordObj.preRubyHtml;
             }
-            return addFuriganaToAllKanji(choiceStr);
-        }
 
-        function getHiraganaReadingSync(text) {
-            if (!text) return '';
-            if (/^[ぁ-んァ-ヶー]+$/.test(text)) return katakanaToHiragana(text);
-            if (customRubyDict.has(text)) return customRubyDict.get(text);
-            return '';
+            // 活用形（例：「踵を返して」「閉口した」）であっても、その単語自身のJSONルビマップにあれば適用
+            if (wordObj.rubyMap && wordObj.rubyMap.size > 0) {
+                let result = choiceStr;
+                wordObj.rubyMap.forEach((reading, kanji) => {
+                    if (result.includes(kanji)) {
+                        result = result.split(kanji).join(`<ruby>${kanji}<rt>${reading}</rt></ruby>`);
+                    }
+                });
+                return result;
+            }
+
+            // JSONにふりがな記載がない語彙は余計なふりがなを付けずにそのまま表示
+            return choiceStr;
         }
 
         function escapeRegExp(str) {
@@ -835,13 +871,14 @@
         }
 
         // ==========================================
-        // 助詞を巻き込まずに正解箇所だけを特定し、活用形も返す関数
+        // 問題文中の正解語彙マスク処理（活用形一致・助詞保護）
         // ==========================================
         function maskAndExtractConjugation(sentence, wordObj) {
             if (!sentence) return { masked: '', matchedSurface: null, conjType: null };
             ensureItemParsed(wordObj);
 
-            let masked = sentence;
+            // JSON内の括弧読みを除いたプレーン文でマッチング判定
+            let masked = String(sentence).replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
             let matchedSurface = null;
             let conjType = null;
 
@@ -889,8 +926,8 @@
                 }
             }
 
-            const hiraReading = (wordObj.extractedReadings && wordObj.extractedReadings[0]) || getHiraganaReadingSync(baseClean);
-            if (hiraReading && hiraReading.length >= 3) {
+            if (wordObj.extractedReadings && wordObj.extractedReadings[0] && wordObj.extractedReadings[0].length >= 3) {
+                const hiraReading = wordObj.extractedReadings[0];
                 validForms.push({ form: hiraReading, type: 'kana' });
                 validForms.push({ form: hiraganaToKatakana(hiraReading), type: 'kana' });
             }
@@ -1023,7 +1060,7 @@
         function buildQuizQuestion(targetItem, allPool) {
             ensureItemParsed(targetItem);
 
-            const cleanMeaningResult = maskAndExtractConjugation(targetItem.meaning, targetItem);
+            const cleanMeaningResult = maskAndExtractConjugation(targetItem.rawMeaning, targetItem);
             const cleanMeaning = cleanMeaningResult.masked.replace(/。$/, '');
 
             let questionText = '';
@@ -1031,10 +1068,10 @@
             let activeConjType = 'exact';
             let targetChoiceDisplayWord = targetItem.cleanWord;
 
-            const hasExample = targetItem.example && targetItem.example.length >= 3;
+            const hasExample = targetItem.plainExampleForMask && targetItem.plainExampleForMask.length >= 3;
 
             if (hasExample) {
-                const exResult = maskAndExtractConjugation(targetItem.example, targetItem);
+                const exResult = maskAndExtractConjugation(targetItem.plainExampleForMask, targetItem);
                 if (exResult.masked.includes('【　？　】')) {
                     badgeText = '📝 例文あなうめクイズ';
                     questionText = `つぎの文の【　？　】に入る言葉をえらぼう！<br>『${exResult.masked}』<br><span class="text-base md:text-lg text-indigo-700 font-bold mt-2 inline-block">（ヒント：${cleanMeaning}）</span>`;
@@ -1079,8 +1116,6 @@
                 }
             }
 
-            rebuildSortedDictKeys();
-
             const choices = [
                 { item: targetItem, displayWord: targetChoiceDisplayWord },
                 ...distractors
@@ -1124,21 +1159,20 @@
             });
             document.getElementById(screenId).classList.remove('hidden');
 
-            // ナビボタンのアクティブ表示切り替え
             const navQuiz = document.getElementById('nav-quiz-btn');
             const navSticker = document.getElementById('nav-sticker-btn');
             const navRevenge = document.getElementById('nav-revenge-btn');
 
-            navQuiz.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer';
-            navSticker.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 cursor-pointer';
-            navRevenge.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 cursor-pointer';
+            navQuiz.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer';
+            navSticker.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 cursor-pointer';
+            navRevenge.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 cursor-pointer';
 
             if (screenId === 'quiz-screen' || screenId === 'final-screen') {
-                navQuiz.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm cursor-pointer';
+                navQuiz.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-indigo-600 text-white shadow-sm cursor-pointer';
             } else if (screenId === 'sticker-book-screen') {
-                navSticker.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-pink-500 text-white shadow-sm cursor-pointer';
+                navSticker.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-pink-500 text-white shadow-sm cursor-pointer';
             } else if (screenId === 'revenge-note-screen') {
-                navRevenge.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl font-extrabold text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-purple-600 text-white shadow-sm cursor-pointer';
+                navRevenge.className = 'px-3 py-2 rounded-xl font-extrabold text-xs md:text-sm transition flex items-center justify-center gap-1 bg-purple-600 text-white shadow-sm cursor-pointer';
             }
         }
 
@@ -1178,7 +1212,7 @@
 
                 modeBadge.className = 'inline-block text-xs font-black px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 mb-1';
                 modeBadge.textContent = '🌟 通常モード（10問満点でキラキラシールGET！）';
-                poolLabel.innerHTML = `<ruby>未出題<rt>みしゅつだい</rt></ruby>: <span id="remaining-pool-count">${unusedIndices.length}</span><ruby>問<rt>もん</rt></ruby>`;
+                poolLabel.innerHTML = `未出題: <span id="remaining-pool-count">${unusedIndices.length}</span>問`;
             }
 
             currentQuestionIndex = 0;
@@ -1210,8 +1244,8 @@
             choicesContainer.innerHTML = '';
             updateHeaderStats();
 
-            document.getElementById('question-type-badge').innerHTML = addFuriganaToAllKanji(qData.badgeText);
-            document.getElementById('question-text').innerHTML = addFuriganaToAllKanji(qData.questionText);
+            document.getElementById('question-type-badge').innerHTML = renderCleanHtmlWithBlanks(qData.badgeText);
+            document.getElementById('question-text').innerHTML = renderCleanHtmlWithBlanks(qData.questionText);
 
             const labels = ['①', '②', '③'];
             for (let i = 0; i < qData.choices.length; i++) {
@@ -1265,9 +1299,8 @@
                     feedbackBox.className = 'rounded-2xl p-5 mb-5 flex items-start gap-4 border-2 bg-emerald-50/90 border-emerald-300';
                     resultIcon.textContent = getCelebrationEmoji(currentScore);
                     resultTitle.className = 'text-xl md:text-2xl font-black mb-1 text-emerald-700';
-                    resultTitle.innerHTML = addFuriganaToAllKanji(getCelebrationTitle(currentScore));
+                    resultTitle.innerHTML = getCelebrationTitle(currentScore);
 
-                    // もしリベンジノートに入っていた単語なら、正解した時点でマスター済みとして卒業させる
                     const revIdx = userSave.revengeWords.indexOf(targetClean);
                     if (revIdx !== -1) {
                         userSave.revengeWords.splice(revIdx, 1);
@@ -1284,9 +1317,8 @@
                     feedbackBox.className = 'rounded-2xl p-5 mb-5 flex items-start gap-4 border-2 bg-rose-50/90 border-rose-300';
                     resultIcon.textContent = '💡';
                     resultTitle.className = 'text-xl md:text-2xl font-black mb-1 text-rose-700';
-                    resultTitle.innerHTML = addFuriganaToAllKanji('おしい！ここで覚えちゃおう！');
+                    resultTitle.innerHTML = 'おしい！ここで覚えちゃおう！';
 
-                    // 間違えた問題をリベンジノートに自動登録
                     if (!userSave.revengeWords.includes(targetClean)) {
                         userSave.revengeWords.push(targetClean);
                         saveUserData();
@@ -1301,7 +1333,7 @@
                 const dictCorrectRuby = formatChoiceStringWithRuby(qData.target.cleanWord, qData.target);
 
                 const filledBadge = `<span class="inline-block mx-1 px-3 py-0.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-black shadow-sm">${matchedCorrectRuby}</span>`;
-                const filledQuestionHtml = addFuriganaToAllKanji(qData.questionText).replace(
+                const filledQuestionHtml = renderCleanHtmlWithBlanks(qData.questionText).replace(
                     /<span class="blank-box">【　？　】<\/span>/g,
                     filledBadge
                 );
@@ -1311,27 +1343,27 @@
                 const dictNote = document.getElementById('dict-form-note');
                 if (qData.targetDisplayWord !== qData.target.cleanWord) {
                     dictNote.classList.remove('hidden');
-                    dictNote.innerHTML = `（<ruby>基本形<rt>きほんけい</rt></ruby>：${dictCorrectRuby}）`;
+                    dictNote.innerHTML = `（基本形：${dictCorrectRuby}）`;
                 } else {
                     dictNote.classList.add('hidden');
                 }
 
-                document.getElementById('explanation-meaning').innerHTML = addFuriganaToAllKanji(qData.target.meaning);
+                document.getElementById('explanation-meaning').innerHTML = qData.target.meaning;
 
                 const exBox = document.getElementById('explanation-example-box');
                 const exText = document.getElementById('explanation-example');
                 if (qData.target.example) {
                     exBox.classList.remove('hidden');
-                    exText.innerHTML = addFuriganaToAllKanji(`「${qData.target.example}」`);
+                    exText.innerHTML = `「${qData.target.example}」`;
                 } else {
                     exBox.classList.add('hidden');
                 }
 
                 const nextBtnText = document.getElementById('next-btn-text');
                 if (currentQuestionIndex + 1 >= currentQuizSet.length) {
-                    nextBtnText.innerHTML = '👑 <ruby>結果発表<rt>けっかはっぴょう</rt></ruby>をみる';
+                    nextBtnText.innerHTML = '👑 結果発表をみる';
                 } else {
-                    nextBtnText.innerHTML = 'つぎの<ruby>問題<rt>もんだい</rt></ruby>へすすむ';
+                    nextBtnText.innerHTML = 'つぎの問題へすすむ';
                 }
             } catch (err) {
                 console.error('Answer handling error:', err);
@@ -1343,10 +1375,9 @@
         }
 
         // ==========================================
-        // シール抽選ロジック（達成回数が増えるほどレア度が上がる！）
+        // シール抽選ロジック
         // ==========================================
         function drawRewardSticker(fromRevengeMode) {
-            // リベンジモード全問正解時は、リベンジ限定★★★★シールまたは★★以上のレアシールが確定！
             if (fromRevengeMode) {
                 const revengeExclusive = STICKER_CATALOG.filter(s => s.revengeOnly);
                 const unownedExclusive = revengeExclusive.filter(s => !(userSave.stickers[s.id] > 0));
@@ -1362,11 +1393,10 @@
             let targetRarity = 1;
             const rand = Math.random();
 
-            // 満点回数が増えるほどレア度アップ＆3の倍数回目は高レア確定ボーナス！
             if (pCount >= 10 && pCount % 5 === 0) {
-                targetRarity = 4; // 5回ごとにウルトラレア確定
+                targetRarity = 4;
             } else if (pCount % 3 === 0) {
-                targetRarity = rand < 0.4 ? 3 : 2; // 3回ごとにレア〜スーパーレア確定
+                targetRarity = rand < 0.4 ? 3 : 2;
             } else if (pCount === 1) {
                 targetRarity = 1;
             } else if (pCount <= 4) {
@@ -1379,7 +1409,6 @@
                 else if (rand < 0.80) targetRarity = 2;
                 else targetRarity = 1;
             } else {
-                // 10回以上満点を取っている上級者は高レア率が大幅アップ！
                 if (rand < 0.25) targetRarity = 4;
                 else if (rand < 0.65) targetRarity = 3;
                 else if (rand < 0.90) targetRarity = 2;
@@ -1389,7 +1418,6 @@
             let pool = STICKER_CATALOG.filter(s => s.rarity === targetRarity && (!s.revengeOnly || fromRevengeMode));
             if (pool.length === 0) pool = STICKER_CATALOG.filter(s => !s.revengeOnly);
 
-            // まだ持っていないシールを優先して排出する（コレクションが楽しく埋まるように）
             const unownedPool = pool.filter(s => !(userSave.stickers[s.id] > 0));
             if (unownedPool.length > 0) {
                 return unownedPool[Math.floor(Math.random() * unownedPool.length)];
@@ -1455,14 +1483,13 @@
                 }
             }
 
-            document.getElementById('final-message').innerHTML = addFuriganaToAllKanji(msg);
+            document.getElementById('final-message').innerHTML = msg;
 
             if (currentScore > 0) {
                 triggerEscalatingCelebration(isPerfect ? 10 : Math.max(currentScore, 3));
             }
         }
 
-        // プレゼント箱をタップしてシールを開封する処理
         document.getElementById('open-gift-btn').addEventListener('click', () => {
             if (!pendingRewardSticker) return;
 
@@ -1495,7 +1522,7 @@
         });
 
         // ==========================================
-        // シール帳画面の描画（第一弾機能）
+        // シール帳画面の描画
         // ==========================================
         function openStickerBookScreen() {
             showScreen('sticker-book-screen');
@@ -1563,7 +1590,7 @@
         }
 
         // ==========================================
-        // ひみつのリベンジノート画面の描画（第二弾機能）
+        // ひみつのリベンジノート画面の描画
         // ==========================================
         function openRevengeNoteScreen() {
             showScreen('revenge-note-screen');
@@ -1600,11 +1627,10 @@
                 const card = document.createElement('div');
                 card.className = 'bg-purple-50/60 border-2 border-purple-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
                 const wordRuby = formatChoiceStringWithRuby(item.cleanWord, item);
-                const meaningRuby = addFuriganaToAllKanji(item.meaning);
                 card.innerHTML = `
                     <div class="text-left">
                         <div class="text-lg md:text-xl font-black text-purple-800 leading-[2.1]">${wordRuby}</div>
-                        <div class="text-sm text-slate-700 font-bold leading-[1.9] mt-0.5">${meaningRuby}</div>
+                        <div class="text-sm text-slate-700 font-bold leading-[1.9] mt-0.5">${item.meaning}</div>
                     </div>
                     <span class="text-xs font-extrabold bg-white border border-purple-200 text-purple-600 px-3 py-1 rounded-full shrink-0 self-start sm:self-center">
                         正解で卒業🎓
@@ -1749,7 +1775,17 @@
             }
         });
 
+        document.getElementById('next-10-btn').addEventListener('click', () => {
+            startNewRound(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
         document.getElementById('retry-btn').addEventListener('click', () => {
+            startNewRound(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('nav-new-quiz-btn').addEventListener('click', () => {
             startNewRound(false);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
@@ -1791,7 +1827,203 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
+        // 🔐 秘密の質問モーダルの開閉とじゅもん処理
+        function refreshBackupCodeBox() {
+            try {
+                const payload = btoa(unescape(encodeURIComponent(JSON.stringify(userSave))));
+                document.getElementById('backup-code-text').value = payload;
+            } catch (e) {}
+        }
+
+        document.getElementById('nav-sync-btn').addEventListener('click', () => {
+            const modal = document.getElementById('sync-modal');
+            modal.classList.toggle('hidden');
+            document.getElementById('secret-question-select').value = userSave.secretQuestionId || 'q1';
+            document.getElementById('secret-answer-input').value = userSave.passphrase || '';
+            refreshBackupCodeBox();
+        });
+
+        document.getElementById('close-sync-modal-btn').addEventListener('click', () => {
+            document.getElementById('sync-modal').classList.add('hidden');
+        });
+
+        document.getElementById('copy-backup-btn').addEventListener('click', () => {
+            const input = document.getElementById('backup-code-text');
+            input.select();
+            document.execCommand('copy');
+            showSyncStatus('📋 じゅもんをコピーしたよ！別の端末に貼り付けてね！', 'success');
+        });
+
+        document.getElementById('apply-restore-btn').addEventListener('click', () => {
+            const code = document.getElementById('restore-code-input').value.trim();
+            if (!code) return;
+            try {
+                const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
+                mergeSaveData(decoded);
+                refreshBackupCodeBox();
+                showSyncStatus('🎉 じゅもんからシール帳とリベンジノートを合体・復元したよ！', 'success');
+                triggerEscalatingCelebration(5);
+            } catch (e) {
+                showSyncStatus('⚠️ じゅもんの文字が正しくないみたい。もう一度コピーしてみてね。', 'error');
+            }
+        });
+
+        function showSyncStatus(message, type) {
+            const box = document.getElementById('sync-status-msg');
+            box.classList.remove('hidden');
+            if (type === 'success') {
+                box.className = 'mt-2 text-xs md:text-sm font-black text-center p-2.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
+            } else if (type === 'error') {
+                box.className = 'mt-2 text-xs md:text-sm font-black text-center p-2.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300';
+            } else {
+                box.className = 'mt-2 text-xs md:text-sm font-black text-center p-2.5 rounded-xl bg-sky-100 text-sky-800 border border-sky-300';
+            }
+            box.textContent = message;
+        }
+
         initApp();
+    </script>
+
+    <!-- ========================================== -->
+    <!-- ☁️ Firebase クラウド秘密の質問同期モジュール -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ★ GitHub Pagesでご自身のFirebaseを使う場合は、ここにFirebaseの設定を入れてください
+        const CUSTOM_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBWfpvp4VXCnDRd00V5gRTnxtV7KVMpKXk",
+            authDomain: "kotoba-quiz-5b23a.firebaseapp.com",
+            projectId: "kotoba-quiz-5b23a",
+            storageBucket: "kotoba-quiz-5b23a.firebasestorage.app",
+            messagingSenderId: "131049604829",
+            appId: "1:131049604829:web:102339d60eb157dcbefd34"
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kotoba-quiz-app';
+
+        async function initFirebaseCloud() {
+            try {
+                let config = CUSTOM_FIREBASE_CONFIG;
+                if (!config && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    config = JSON.parse(__firebase_config);
+                }
+                if (!config) return;
+
+                const app = initializeApp(config);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                const combinedKey = getCombinedSecretKey();
+                if (combinedKey && currentUser) {
+                    const docId = encodeSecretDocId(combinedKey);
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'secret_question_saves', docId);
+                    const snap = await getDoc(ref);
+                    if (snap.exists()) {
+                        mergeSaveData(snap.data());
+                    }
+                }
+            } catch (e) {
+                console.warn('Firebase init note:', e);
+            }
+        }
+
+        function encodeSecretDocId(combinedKey) {
+            const clean = combinedKey.trim().toLowerCase();
+            return 'sq_' + encodeURIComponent(clean).replace(/%/g, '_');
+        }
+
+        window.syncSaveToCloudSilently = async (combinedKey, dataObj) => {
+            if (!db || !currentUser || !combinedKey) return;
+            try {
+                const docId = encodeSecretDocId(combinedKey);
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'secret_question_saves', docId);
+                await setDoc(ref, {
+                    ...dataObj,
+                    updatedAt: Date.now()
+                });
+            } catch (e) {}
+        };
+
+        document.getElementById('cloud-save-btn').addEventListener('click', async () => {
+            const qId = document.getElementById('secret-question-select').value;
+            const ans = document.getElementById('secret-answer-input').value.trim();
+            if (!ans) {
+                showSyncStatus('🔐 まずは質問の「こたえ」を入力してね！', 'error');
+                return;
+            }
+            userSave.secretQuestionId = qId;
+            userSave.passphrase = ans;
+            saveUserData();
+            refreshBackupCodeBox();
+
+            if (!db || !currentUser) {
+                showSyncStatus('💡 秘密の質問とこたえを記憶しました！（別の端末へ今すぐ移す場合は、下の「じゅもん」をコピーして貼り付けてね）', 'info');
+                return;
+            }
+
+            try {
+                showSyncStatus('☁️ 秘密の質問でクラウドに保存しています...', 'info');
+                const docId = encodeSecretDocId(getCombinedSecretKey());
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'secret_question_saves', docId);
+                await setDoc(ref, {
+                    ...userSave,
+                    updatedAt: Date.now()
+                });
+                showSyncStatus('✨ 秘密の質問でシール帳をクラウドに保存したよ！別の端末で読み込めます！', 'success');
+            } catch (e) {
+                showSyncStatus('⚠️ クラウド保存に失敗しました: ' + e.message, 'error');
+            }
+        });
+
+        document.getElementById('cloud-load-btn').addEventListener('click', async () => {
+            const qId = document.getElementById('secret-question-select').value;
+            const ans = document.getElementById('secret-answer-input').value.trim();
+            if (!ans) {
+                showSyncStatus('🔐 読み込む質問の「こたえ」を入力してね！', 'error');
+                return;
+            }
+            if (!db || !currentUser) {
+                showSyncStatus('💡 Firebase設定がまだ空のため、下の「じゅもん（バックアップ文字）」を貼り付けて復元してね！', 'info');
+                return;
+            }
+
+            try {
+                showSyncStatus('☁️ 秘密の質問に合うシール帳を探しています...', 'info');
+                const docId = encodeSecretDocId(`${qId}__${ans}`);
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'secret_question_saves', docId);
+                const snap = await getDoc(ref);
+
+                if (!snap.exists()) {
+                    showSyncStatus('❓ まだデータが見つかりませんでした。質問と「こたえ」が合っているか確認してね！', 'error');
+                    return;
+                }
+
+                userSave.secretQuestionId = qId;
+                userSave.passphrase = ans;
+                mergeSaveData(snap.data());
+                refreshBackupCodeBox();
+                showSyncStatus('🎉 秘密の質問が一致しました！シール帳＆リベンジノートを引き継いだよ！！', 'success');
+                triggerEscalatingCelebration(6);
+            } catch (e) {
+                showSyncStatus('⚠️ 読み込みに失敗しました: ' + e.message, 'error');
+            }
+        });
+
+        initFirebaseCloud();
     </script>
 </body>
 </html>
