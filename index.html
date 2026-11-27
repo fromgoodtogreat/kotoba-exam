@@ -509,336 +509,177 @@
         };
 
         // ==========================================
-        // 全24種類のキラキラシールカタログ
+        // ★ キラキラシール全24種カタログ
         // ==========================================
         const STICKER_CATALOG = [
-            { id: 's01', name: 'いちごショート', emoji: '🍰', rarity: 1, desc: 'あまくておいしいご褒美ケーキ！最初の1歩だね！' },
-            { id: 's02', name: 'ふわふわ子うさぎ', emoji: '🐰', rarity: 1, desc: 'ぴょんぴょん跳ねる元気なうさぎさんシール！' },
-            { id: 's03', name: 'さくらんぼツインズ', emoji: '🍒', rarity: 1, desc: '仲良しふたごのさくらんぼ。いいことがあるかも！' },
-            { id: 's04', name: 'おすまし子ねこ', emoji: '🐱', rarity: 1, desc: 'リボンが似合うおしゃれな子ねこちゃん！' },
-            { id: 's05', name: 'パステルマカロン', emoji: '🧁', rarity: 1, desc: 'カフェで人気のゆめかわスイーツシール！' },
-            { id: 's06', name: 'ひだまりハムスター', emoji: '🐹', rarity: 1, desc: 'ほっぺたに幸せをいっぱい詰めこんでいるよ！' },
-            { id: 's07', name: 'カラフルキャンディ', emoji: '🍬', rarity: 1, desc: '勉強のあとの甘いごほうびキャンディ！' },
-            { id: 's08', name: 'のんびりパンダ', emoji: '🐼', rarity: 1, desc: 'マイペースにコツコツがんばるあなたを応援！' },
-
-            { id: 's09', name: 'ピンクリボン', emoji: '🎀', rarity: 2, desc: 'キラキラ輝く魔法のシルクリボン！' },
-            { id: 's10', name: 'ジュエルルージュ', emoji: '💄', rarity: 2, desc: 'ちょっぴり大人っぽい宝石コスメシール！' },
-            { id: 's11', name: 'ラブリーハート', emoji: '💖', rarity: 2, desc: '光り輝くスパークルハート！笑顔になれるよ！' },
-            { id: 's12', name: 'ガラスの靴', emoji: '👠', rarity: 2, desc: 'シンデレラみたいに素敵な場所へ連れていってくれる靴！' },
-            { id: 's13', name: 'パフュームボトル', emoji: '🧴', rarity: 2, desc: 'お花の香りがふわっと広がるおしゃれな香水びん！' },
-            { id: 's14', name: 'フェアリーバタフライ', emoji: '🦋', rarity: 2, desc: '幸せを運んでくる青い宝石のちょうちょ！' },
-            { id: 's15', name: 'クリスタルダイヤ', emoji: '💎', rarity: 2, desc: 'あなたの努力と同じくらい澄んだ輝き！' },
-
-            { id: 's16', name: 'ユニコーンファンタジー', emoji: '🦄', rarity: 3, desc: '虹の橋を駆ける幻のユニコーンシール！' },
-            { id: 's17', name: 'マジカルステッキ', emoji: '🪄', rarity: 3, desc: 'どんな難しい言葉もひらめく魔法の杖！' },
-            { id: 's18', name: 'シューティングスター', emoji: '🌠', rarity: 3, desc: '願いごとがきっと叶う特別な流れ星！' },
-            { id: 's19', name: 'オーロラマーメイド', emoji: '🧜‍♀️', rarity: 3, desc: '七色の海で歌うプリンセスマーメイド！' },
-            { id: 's20', name: 'フェアリーキャッスル', emoji: '🏰', rarity: 3, desc: '雲の上に浮かぶキラキラのお城シール！' },
-
-            { id: 's21', name: 'プリンセスクラウン', emoji: '👑', rarity: 4, desc: '言葉のプリンセスに贈られる最高ランクの王冠！' },
-            { id: 's22', name: 'ギャラクシーオーロラ', emoji: '🌌', rarity: 4, desc: '宇宙のきらめきを閉じ込めた幻のホログラムシール！' },
-            { id: 's23', name: '奇跡のクリスタルオーブ', emoji: '🔮', rarity: 4, revengeOnly: true, desc: '【リベンジ限定】苦手を克服した勇者にだけ輝く魔法の水晶！' },
-            { id: 's24', name: 'ロイヤルエンジェルウィング', emoji: '🪽', rarity: 4, revengeOnly: true, desc: '【リベンジ限定】あきらめない心が生み出した伝説の天使の翼！' }
+            { id: 'st_01', name: 'いちごショート', emoji: '🍰', rarity: 1, desc: '甘くてふわふわ！基本のスイーツシール' },
+            { id: 'st_02', name: 'こねこちゃん', emoji: '🐱', rarity: 1, desc: 'いつも応援してくれるなかよし子猫' },
+            { id: 'st_03', name: 'おほしさま', emoji: '⭐', rarity: 1, desc: 'ピカッと光るラッキースター' },
+            { id: 'st_04', name: 'うさぎリボン', emoji: '🐰', rarity: 1, desc: 'ぴょんと跳ねる元気なうさぎさん' },
+            { id: 'st_05', name: 'カラフルマカロン', emoji: '🧁', rarity: 1, desc: 'パステルカラーのおしゃれなお菓子' },
+            { id: 'st_06', name: 'さくらんぼツインズ', emoji: '🍒', rarity: 1, desc: '仲良しふたごのさくらんぼ' },
+            { id: 'st_07', name: 'くまさんチョコ', emoji: '🧸', rarity: 1, desc: 'ほっこり優しいくまのぬいぐるみ' },
+            { id: 'st_08', name: '四つ葉のクローバー', emoji: '🍀', rarity: 1, desc: 'いいことが起きる幸せの葉っぱ' },
+            { id: 'st_09', name: 'キラキラティアラ', emoji: '👑', rarity: 2, desc: 'がんばり屋さんのプリンセスの証' },
+            { id: 'st_10', name: 'マジカルステッキ', emoji: '🪄', rarity: 2, desc: '言葉の魔法が使える不思議な杖' },
+            { id: 'st_11', name: 'ゆめかわユニコーン', emoji: '🦄', rarity: 2, desc: '虹のたてがみを持つ伝説の馬' },
+            { id: 'st_12', name: 'ガラスのくつ', emoji: '👠', rarity: 2, desc: 'キラキラ輝く夢のシンデレラシューズ' },
+            { id: 'st_13', name: 'ハートの宝石箱', emoji: '💝', rarity: 2, desc: '大切な宝物がぎっしり詰まった箱' },
+            { id: 'st_14', name: 'なないろレインボー', emoji: '🌈', rarity: 2, desc: '雨上がりの空にかかる希望の虹' },
+            { id: 'st_15', name: '流れ星の夜空', emoji: '🌠', rarity: 2, desc: '願い事をかなえてくれる特別な星' },
+            { id: 'st_16', name: 'マーメイドパール', emoji: '🐚', rarity: 2, desc: '海の底で見つけた美しい真珠' },
+            { id: 'st_17', name: 'オーロラダイヤモンド', emoji: '💎', rarity: 3, desc: '七色に輝く最高級の宝石シール！' },
+            { id: 'st_18', name: '天女の羽衣リボン', emoji: '🎀', rarity: 3, desc: '空を舞うように美しいスーパーレア！' },
+            { id: 'st_19', name: '黄金のペガサス', emoji: '🪽', rarity: 3, desc: '知恵の翼で空へ羽ばたく守護神！' },
+            { id: 'st_20', name: 'クリスタルキャッスル', emoji: '🏰', rarity: 3, desc: '言葉の達人だけが住めるお城！' },
+            { id: 'st_21', name: '【リベンジ限定】不死鳥フェニックス', emoji: '🔥', rarity: 4, revengeOnly: true, desc: '苦手を克服した勇者だけの伝説の鳥！' },
+            { id: 'st_22', name: '【リベンジ限定】月の女神アルテミス', emoji: '🌙', rarity: 4, revengeOnly: true, desc: '暗闇を照らし弱点を乗り越えた証！' },
+            { id: 'st_23', name: '銀河のプリンセス', emoji: '👸', rarity: 4, desc: '宇宙一輝くウルトラレアの女王シール！' },
+            { id: 'st_24', name: '奇跡のドラゴンエンジェル', emoji: '🐉', rarity: 4, desc: 'すべての言葉を極めし伝説の守護竜！' }
         ];
 
         const FUN_SITUATIONS = [
-            "名探偵が事件解決のヒントを見つけたよ！",
-            "宇宙船のキャプテンから通信が入ったぞ！",
-            "魔法学校の試験にこんな問題が出たよ！",
-            "冒険の書に大事な言葉が記されている！",
-            "クイズ王決定戦のスペシャル問題だ！",
-            "発明家の博士がうなずきながら言ったよ！"
+            '📖 本を読んでいたら、こんな言葉が出てきたよ！',
+            '🏫 学校の国語の授業で先生が質問したよ！',
+            '💬 友だちとの会話で使ってみたいカッコいい言葉！',
+            '📺 ニュースやテレビ番組でよく聞く大事な表現！',
+            '✍️ 作文や日記で使えたらすごい大人っぽい言葉！',
+            '🧠 中学入試でもよく狙われる重要語彙にチャレンジ！'
         ];
 
         const VERB_CONJUGATIONS = {
-            'う': ['わない', 'わなかった', 'わず', 'います', 'いました', 'う', 'って', 'った', 'えば', 'おう', 'える', 'われる', 'わせる', 'い'],
-            'く': ['かない', 'かなかった', 'かず', 'きます', 'きました', 'く', 'いて', 'いた', 'けば', 'こう', 'ける', 'かれる', 'かせる', 'き'],
-            'ぐ': ['がない', 'がなかった', 'がず', 'ぎます', 'ぎました', 'ぐ', 'いで', 'いだ', 'げば', 'ごう', 'げる', 'がれる', 'がせる', 'ぎ'],
-            'す': ['さない', 'さなかった', 'さず', 'します', 'しました', 'す', 'して', 'した', 'せば', 'そう', 'せる', 'される', 'させる', 'し'],
-            'つ': ['たない', 'たなかった', 'たず', 'ちます', 'ちました', 'つ', 'って', 'った', 'てば', 'とう', 'てる', 'たれる', 'たせる', 'ち'],
-            'ぬ': ['なない', 'ななかった', 'なず', 'にます', 'にました', 'ぬ', 'んで', 'んだ', 'ねば', 'のう', 'ねる', 'なれる', 'なせる', 'に'],
-            'ぶ': ['ばない', 'ばなかった', 'ばず', 'びます', 'びました', 'ぶ', 'んで', 'んだ', 'べば', 'ぼう', 'べる', 'ばれる', 'ばせる', 'び'],
-            'む': ['まない', 'まなかった', 'まず', 'みます', 'みました', 'む', 'んで', 'んだ', 'めば', 'もう', 'める', 'まれる', 'ませる', 'み'],
-            'る': ['らない', 'らなかった', 'らず', 'ります', 'りました', 'る', 'って', 'った', 'れば', 'ろう', 'れる', 'られる', 'らせる', 'り', 'ない', 'なかった', 'ず', 'ます', 'ました', 'て', 'た', 'よう', 'させる']
+            'う': ['う', 'い', 'わ', 'え', 'お', 'って', 'った', 'わない', 'わなかった', 'います', 'いました', 'えば', 'おう'],
+            'く': ['く', 'き', 'か', 'け', 'こ', 'いて', 'いた', 'かない', 'かなかった', 'きます', 'きました', 'けば', 'こう'],
+            'ぐ': ['ぐ', 'ぎ', 'が', 'げ', 'ご', 'いで', 'いだ', 'がない', 'がなかった', 'ぎます', 'ぎました', 'げば', 'ごう'],
+            'す': ['す', 'し', 'さ', 'せ', 'そ', 'して', 'した', 'さない', 'さなかった', 'します', 'しました', 'せば', 'そう'],
+            'つ': ['つ', 'ち', 'た', 'て', 'と', 'って', 'った', 'たない', 'たなかった', 'ちます', 'ちました', 'てば', 'とう'],
+            'ぬ': ['ぬ', 'に', 'な', 'ね', 'の', 'んで', 'んだ', 'なない', 'ななかった', 'にます', 'にました', 'ねば', 'のう'],
+            'ぶ': ['ぶ', 'び', 'ば', 'べ', 'ぼ', 'んで', 'んだ', 'ばない', 'ばなかった', 'びます', 'びました', 'べば', 'ぼう'],
+            'む': ['む', 'み', 'ま', 'め', 'も', 'んで', 'んだ', 'まない', 'まなかった', 'みます', 'みました', 'めば', 'もう'],
+            'る': ['る', 'り', 'ら', 'れ', 'ろ', 'って', 'った', 'て', 'た', 'ない', 'なかった', 'らない', 'らなかった', 'ます', 'ました', 'ります', 'りました', 'れば', 'よう', 'ろう']
         };
 
         // ==========================================
-        // セーブデータの読み書き（既存シールをそのまま保護・継承）
+        // セーブデータの読み込み・保存・合体
         // ==========================================
-        function loadSaveData() {
+        function getCombinedSecretKey() {
+            const q = (userSave.secretQuestionId || 'q1').trim();
+            const a = (userSave.passphrase || '').trim();
+            return a ? `${q}__${a}` : '';
+        }
+
+        function loadUserData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     userSave = {
-                        secretQuestionId: String(parsed.secretQuestionId || 'q1'),
-                        passphrase: String(parsed.passphrase || ''),
-                        perfectCount: Number(parsed.perfectCount || 0),
-                        revengeClearCount: Number(parsed.revengeClearCount || 0),
-                        masteredCount: Number(parsed.masteredCount || 0),
-                        stickers: parsed.stickers || {},
+                        secretQuestionId: parsed.secretQuestionId || 'q1',
+                        passphrase: parsed.passphrase || '',
+                        perfectCount: Number(parsed.perfectCount) || 0,
+                        revengeClearCount: Number(parsed.revengeClearCount) || 0,
+                        masteredCount: Number(parsed.masteredCount) || 0,
+                        stickers: (parsed.stickers && typeof parsed.stickers === 'object') ? parsed.stickers : {},
                         revengeWords: Array.isArray(parsed.revengeWords) ? parsed.revengeWords : []
                     };
                 }
             } catch (e) {
-                console.warn('Save load failed:', e);
+                console.warn('Save data load warning:', e);
             }
             updateNavBadges();
-        }
-
-        function getCombinedSecretKey() {
-            const qId = userSave.secretQuestionId || 'q1';
-            const ans = (userSave.passphrase || '').trim();
-            if (!ans) return '';
-            return `${qId}__${ans}`;
         }
 
         function saveUserData() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(userSave));
-                const combinedKey = getCombinedSecretKey();
-                if (combinedKey && typeof window.syncSaveToCloudSilently === 'function') {
-                    window.syncSaveToCloudSilently(combinedKey, userSave);
-                }
-            } catch (e) {}
+            } catch (e) {
+                console.warn('Save data write warning:', e);
+            }
             updateNavBadges();
+            const combined = getCombinedSecretKey();
+            if (combined && typeof window.syncSaveToCloudSilently === 'function') {
+                window.syncSaveToCloudSilently(combined, userSave);
+            }
         }
 
         function mergeSaveData(incoming) {
             if (!incoming || typeof incoming !== 'object') return;
-            userSave.perfectCount = Math.max(userSave.perfectCount || 0, Number(incoming.perfectCount || 0));
-            userSave.revengeClearCount = Math.max(userSave.revengeClearCount || 0, Number(incoming.revengeClearCount || 0));
-            userSave.masteredCount = Math.max(userSave.masteredCount || 0, Number(incoming.masteredCount || 0));
+            userSave.perfectCount = Math.max(userSave.perfectCount || 0, Number(incoming.perfectCount) || 0);
+            userSave.revengeClearCount = Math.max(userSave.revengeClearCount || 0, Number(incoming.revengeClearCount) || 0);
+            userSave.masteredCount = Math.max(userSave.masteredCount || 0, Number(incoming.masteredCount) || 0);
 
-            const mergedStickers = { ...userSave.stickers };
             if (incoming.stickers && typeof incoming.stickers === 'object') {
-                Object.keys(incoming.stickers).forEach(k => {
-                    mergedStickers[k] = Math.max(mergedStickers[k] || 0, Number(incoming.stickers[k] || 0));
-                });
+                for (const [k, v] of Object.entries(incoming.stickers)) {
+                    userSave.stickers[k] = Math.max(userSave.stickers[k] || 0, Number(v) || 0);
+                }
             }
-            userSave.stickers = mergedStickers;
-
             if (Array.isArray(incoming.revengeWords)) {
-                const set = new Set([...userSave.revengeWords, ...incoming.revengeWords]);
-                userSave.revengeWords = Array.from(set);
+                const mergedSet = new Set([...(userSave.revengeWords || []), ...incoming.revengeWords]);
+                userSave.revengeWords = Array.from(mergedSet);
             }
             saveUserData();
         }
 
         function updateNavBadges() {
             const collectedUnique = STICKER_CATALOG.filter(s => (userSave.stickers[s.id] || 0) > 0).length;
-            document.getElementById('nav-sticker-badge').textContent = `${collectedUnique}/${STICKER_CATALOG.length}`;
-            document.getElementById('nav-revenge-badge').textContent = userSave.revengeWords.length;
-            document.getElementById('nav-perfect-count').textContent = userSave.perfectCount;
+            const stickerBadge = document.getElementById('nav-sticker-badge');
+            const revengeBadge = document.getElementById('nav-revenge-badge');
+            const perfectEl = document.getElementById('nav-perfect-count');
+
+            if (stickerBadge) stickerBadge.textContent = `${collectedUnique}/${STICKER_CATALOG.length}`;
+            if (revengeBadge) revengeBadge.textContent = userSave.revengeWords.length;
+            if (perfectEl) perfectEl.textContent = userSave.perfectCount;
         }
 
         function getPlayerTitle() {
             const p = userSave.perfectCount;
-            if (p >= 20) return '👑 伝説のことばプリンセス';
-            if (p >= 10) return '🦄 キラキラ語彙マスター';
-            if (p >= 5) return '🪄 ことばの魔法使い';
-            if (p >= 1) return '🎀 ひらめきガール';
+            const s = STICKER_CATALOG.filter(st => (userSave.stickers[st.id] || 0) > 0).length;
+            if (s >= 20 || p >= 15) return '👑 伝説のことば大賢者';
+            if (s >= 14 || p >= 10) return '💎 キラキラ語彙プリンセス';
+            if (s >= 8 || p >= 5) return '🌟 ことばの魔法使い・上級';
+            if (s >= 3 || p >= 2) return '🎀 ことばの妖精・一人前';
             return '🌱 ことばの妖精・見習い';
         }
 
-        // ==========================================
-        // 初期化とJSONロード
-        // ==========================================
-        async function initApp() {
-            const statusEl = document.getElementById('loading-status');
-            const barEl = document.getElementById('loading-bar');
-            const errorEl = document.getElementById('loading-error');
-
-            try {
-                loadSaveData();
-
-                statusEl.textContent = 'words.json を読み込んでいます...';
-                barEl.style.width = '50%';
-
-                const candidateUrls = [
-                    './words.json',
-                    'words.json',
-                    window.location.pathname.replace(/\/[^\/]*$/, '/') + 'words.json'
-                ];
-
-                let rawText = null;
-                for (const url of candidateUrls) {
-                    try {
-                        const res = await fetch(url, { cache: 'no-store' });
-                        if (res.ok) {
-                            const txt = await res.text();
-                            if (txt && txt.trim().startsWith('[')) {
-                                rawText = txt;
-                                break;
-                            }
-                        }
-                    } catch (fetchErr) {}
-                }
-
-                if (!rawText) {
-                    rawText = document.getElementById('fallback-json-data').textContent;
-                }
-
-                statusEl.textContent = '問題データを準備しています...';
-                barEl.style.width = '85%';
-
-                const cleanJsonText = rawText.replace(/^\uFEFF/, '').trim();
-                const rawJson = JSON.parse(cleanJsonText);
-
-                fastLoadWordsJson(rawJson);
-
-                if (allWordsPool.length < 4) {
-                    throw new Error(`有効な問題データが ${allWordsPool.length} 件しかありません。`);
-                }
-
-                barEl.style.width = '100%';
-
-                document.getElementById('total-pool-count').textContent = allWordsPool.length;
-                document.getElementById('top-nav').classList.remove('hidden');
-                resetUnusedPool();
-                startNewRound(false);
-
-            } catch (err) {
-                console.error(err);
-                errorEl.classList.remove('hidden');
-                errorEl.innerHTML = `<div><strong>読み込みエラー:</strong><br>${err.message}</div>`;
-            }
-        }
-
-        function fastLoadWordsJson(rawData) {
-            const list = Array.isArray(rawData) ? rawData : [];
-            allWordsPool = [];
-            wordByIdMap.clear();
-            jsonVerifiedRubyMap.clear();
-
-            for (let idx = 0; idx < list.length; idx++) {
-                const item = list[idx];
-                if (!item || typeof item !== 'object') continue;
-                const rawWord = String(item.word || '').trim();
-                const rawMeaning = String(item.meaning || '').trim();
-                const rawExample = String(item.example || '').trim();
-
-                if (!rawWord || !rawMeaning) continue;
-                if (rawWord === '語彙' && rawMeaning === '意味') continue;
-
-                // 起動時に軽量な括弧ふりがな解析のみを行い、words.json内の正確な読みを収集
-                const parsedInfo = parseWordAndParentheses(rawWord);
-                parsedInfo.rubyMap.forEach((reading, kanji) => {
-                    if (!jsonVerifiedRubyMap.has(kanji)) {
-                        jsonVerifiedRubyMap.set(kanji, reading);
-                    }
-                });
-                // meaning / example 内に直接書かれた「漢字（ふりがな）」も収集
-                collectInlineParenRuby(rawMeaning);
-                collectInlineParenRuby(rawExample);
-
-                const wordObj = {
-                    id: idx,
-                    rawWord: rawWord,
-                    cleanWord: parsedInfo.cleanWord,
-                    preRubyHtml: parsedInfo.preRubyHtml,
-                    extractedReadings: parsedInfo.readings,
-                    altForms: parsedInfo.altForms,
-                    rubyMap: parsedInfo.rubyMap,
-                    wordCategory: classifyWordType(parsedInfo.cleanWord),
-                    rawMeaning: rawMeaning,
-                    rawExample: rawExample,
-                    parsed: false
-                };
-
-                allWordsPool.push(wordObj);
-                if (!wordByIdMap.has(parsedInfo.cleanWord)) {
-                    wordByIdMap.set(parsedInfo.cleanWord, wordObj);
-                }
-            }
-
-            jsonVerifiedSortedKeys = Array.from(jsonVerifiedRubyMap.keys()).sort((a, b) => b.length - a.length);
-        }
-
-        function collectInlineParenRuby(text) {
-            if (!text) return;
-            const regex = /([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g;
-            let m;
-            while ((m = regex.exec(String(text))) !== null) {
-                const kanji = m[1];
-                const hira = katakanaToHiragana(m[2]);
-                if (!jsonVerifiedRubyMap.has(kanji)) {
-                    jsonVerifiedRubyMap.set(kanji, hira);
-                }
-            }
-        }
-
-        function classifyWordType(cleanWord) {
+        function classifyWordCategory(cleanWord) {
             if (cleanWord.endsWith('する')) return 'suru_verb';
-            if (cleanWord.endsWith('だ')) return 'da_adj';
-            if (cleanWord.endsWith('な')) return 'na_adj';
-            if (cleanWord.endsWith('い') && cleanWord.length >= 3 && /[ぁ-ん]い$/.test(cleanWord)) return 'i_adj';
-            if (/[うくぐすつぬぶむる]$/.test(cleanWord) && /[一-龠々〆ヵヶ]/.test(cleanWord)) return 'verb';
+            if (cleanWord.endsWith('だ') || cleanWord.endsWith('な')) return 'na_adj';
+            if (cleanWord.endsWith('い') && /[ぁ-ん]い$/.test(cleanWord)) return 'i_adj';
+            if (/[うくぐすつぬぶむる]$/.test(cleanWord)) return 'verb';
             return 'noun';
         }
 
         // ==========================================
-        // ★ ふりがな変換：words.json 内の記載・読みデータのみを使用
+        // ★ ふりがな変換：words.json 内の記載をそのまま後ろに括弧書きで表示
         // ==========================================
-        function alignKanjiAndKanaReading(cleanSurface, fullReadingHira, rubyMap) {
-            // 例: cleanSurface = "踵を返す", fullReadingHira = "きびすをかえす"
-            // 例: cleanSurface = "引き合いに出す", fullReadingHira = "ひきあいにだす"
-            // 例: cleanSurface = "閉口する", fullReadingHira = "へいこうする"
-            const tokens = cleanSurface.match(/([一-龠々〆ヵヶ]+|[ぁ-んァ-ヶー]+)/g);
-            if (!tokens) return `<ruby>${cleanSurface}<rt>${fullReadingHira}</rt></ruby>`;
-
-            // ひらがな部分（送り仮名や助詞）をアンカーにして正規表現を構築し、各漢字ブロックの読みを正確に切り出す
-            let pattern = '^';
-            const kanjiTokens = [];
-            for (const tok of tokens) {
-                if (/^[一-龠々〆ヵヶ]+$/.test(tok)) {
-                    pattern += '([ぁ-んー]+)';
-                    kanjiTokens.push(tok);
-                } else {
-                    pattern += escapeRegExp(katakanaToHiragana(tok));
-                }
+        function buildFullReadingFromRawWord(rawWord) {
+            // 例: "踵（きびす）を返す" -> 全体読み "きびすをかえす" を構築
+            // 例: "引き合いに出す（ひきあいにだす）" -> そのまま "ひきあいにだす"
+            // 例: "怪訝（けげん）だ" -> "けげんだ"
+            const trimmed = String(rawWord || '').replace(/。+$/, '').trim();
+            // 末尾に全体の読み括弧がある場合（例: "引き合いに出す（ひきあいにだす）"）
+            const trailingReadingMatch = trimmed.match(/^(.*?)[（\(]([ぁ-んァ-ヶー・]+)[）\)]$/);
+            if (trailingReadingMatch && !/[（\(]/.test(trailingReadingMatch[1])) {
+                return katakanaToHiragana(trailingReadingMatch[2]);
             }
-            pattern += '$';
-
-            if (kanjiTokens.length > 0) {
-                const m = fullReadingHira.match(new RegExp(pattern));
-                if (m) {
-                    let kIdx = 1;
-                    let html = '';
-                    for (const tok of tokens) {
-                        if (/^[一-龠々〆ヵヶ]+$/.test(tok)) {
-                            const r = m[kIdx++];
-                            rubyMap.set(tok, r);
-                            html += `<ruby>${tok}<rt>${r}</rt></ruby>`;
-                        } else {
-                            html += tok;
-                        }
-                    }
-                    return html;
-                }
+            // 途中に部分括弧がある場合（例: "踵（きびす）を返す" -> 漢字を括弧内の読みに置き換えて全体読みを作る）
+            let hasInlineReading = false;
+            const replaced = trimmed.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, _kanji, reading) => {
+                hasInlineReading = true;
+                return katakanaToHiragana(reading);
+            });
+            if (hasInlineReading) {
+                return replaced.replace(/[（\(].*?[）\)]/g, '').trim();
             }
-
-            // 送り仮名等で綺麗に分割できない複合語（例: "竹馬の友" -> "ちくばのとも"）は全体にルビを振る
-            rubyMap.set(cleanSurface, fullReadingHira);
-            return `<ruby>${cleanSurface}<rt>${fullReadingHira}</rt></ruby>`;
+            return '';
         }
 
         function parseWordAndParentheses(rawWord) {
             let cleanWord = rawWord;
-            let preRubyHtml = rawWord;
             const readings = [];
             const altForms = [];
             const rubyMap = new Map();
 
-            // 1. 漢字の直後に括弧読みがついているケース（例：怪訝（けげん）だ、踵（きびす）を返す）
-            preRubyHtml = preRubyHtml.replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
-                const hira = katakanaToHiragana(reading);
-                readings.push(hira);
-                rubyMap.set(kanji, hira);
-                return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
-            });
-
-            // 2. 括弧の中身をすべて走査（例：閉口する（へいこうする）、引き合いに出す（ひきあいにだす）、けなげだ（健気だ））
             const parenRegex = /[（\(](.*?)[）\)]/g;
             let m;
             while ((m = parenRegex.exec(rawWord)) !== null) {
@@ -852,69 +693,29 @@
             }
 
             cleanWord = rawWord.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
-            preRubyHtml = preRubyHtml.replace(/[（\(].*?[）\)]/g, '').replace(/。+$/, '').trim();
+            const fullReading = buildFullReadingFromRawWord(rawWord);
 
-            // 3. 語彙全体の後ろに読み括弧がついていた場合（例：「踵を返す（きびすをかえす）」「一線を画す（いっせんをかくす）」）
-            //    ひらがなの送り仮名・助詞を手がかりに、すべての漢字部分に正確にルビを割り振る
-            if (readings.length >= 1 && !preRubyHtml.includes('<ruby>') && /[一-龠々〆ヵヶ]/.test(cleanWord)) {
-                preRubyHtml = alignKanjiAndKanaReading(cleanWord, readings[0], rubyMap);
+            // 表示用テキスト：words.jsonにふりがながあれば「語彙（ふりがな）」の形で確実に表示
+            let preRubyHtml = cleanWord;
+            if (fullReading && fullReading !== cleanWord) {
+                preRubyHtml = `${cleanWord}（${fullReading}）`;
             }
 
-            return { cleanWord, preRubyHtml, readings, altForms, rubyMap };
+            return { cleanWord, preRubyHtml, fullReading, readings, altForms, rubyMap };
         }
 
-        // JSON内に書かれた括弧読みと、JSONから抽出した正確な語彙読みだけを文章に適用する
+        // JSON内に書かれた括弧読みをそのまま活かす
         function applyJsonOnlyRubyToText(text) {
             if (!text) return '';
-            // まず文中に直接書かれている「漢字（ふりがな）」を <ruby> 化
-            let str = String(text).replace(/([一-龠々〆ヵヶ]+)[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, (_, kanji, reading) => {
-                const hira = katakanaToHiragana(reading);
-                return `<ruby>${kanji}<rt>${hira}</rt></ruby>`;
-            });
-
-            if (jsonVerifiedSortedKeys.length === 0 || !/[一-龠々〆ヵヶ]/.test(str)) {
-                return str;
-            }
-
-            // すでに <ruby>...</ruby> やHTMLタグになっている部分を保護しつつ、JSON登録済みの漢字語彙のみルビ化
-            const parts = str.split(/(<ruby>.*?<\/ruby>|<[^>]+>)/g);
-            return parts.map(part => {
-                if (!part || part.startsWith('<')) return part;
-                return part.replace(/[一-龠々〆ヵヶ]{2,}/g, (kanjiBlock) => {
-                    if (jsonVerifiedRubyMap.has(kanjiBlock)) {
-                        return `<ruby>${kanjiBlock}<rt>${jsonVerifiedRubyMap.get(kanjiBlock)}</rt></ruby>`;
-                    }
-                    // 複合語の中の一部にJSON登録済みの熟語が含まれる場合のみ置換
-                    let res = kanjiBlock;
-                    let pos = 0;
-                    let out = '';
-                    while (pos < res.length) {
-                        let matched = false;
-                        for (let len = res.length - pos; len >= 2; len--) {
-                            const sub = res.slice(pos, pos + len);
-                            if (jsonVerifiedRubyMap.has(sub)) {
-                                out += `<ruby>${sub}<rt>${jsonVerifiedRubyMap.get(sub)}</rt></ruby>`;
-                                pos += len;
-                                matched = true;
-                                break;
-                            }
-                        }
-                        if (!matched) {
-                            out += res[pos];
-                            pos++;
-                        }
-                    }
-                    return out;
-                });
-            }).join('');
+            return String(text);
         }
 
         function ensureItemParsed(item) {
             if (item.parsed) return item;
 
-            item.meaning = applyJsonOnlyRubyToText(item.rawMeaning);
+            item.meaning = String(item.rawMeaning || '');
             const strippedEx = item.rawExample.replace(/^「+/, '').replace(/」+$/, '').trim();
-            item.example = applyJsonOnlyRubyToText(strippedEx);
+            item.example = strippedEx;
             item.plainExampleForMask = strippedEx.replace(/[（\(]([ぁ-んァ-ヶー・]+)[）\)]/g, '');
             item.parsed = true;
 
@@ -931,34 +732,21 @@
 
         function renderCleanHtmlWithBlanks(text) {
             if (!text) return '';
-            const withJsonRuby = applyJsonOnlyRubyToText(String(text));
-            return withJsonRuby.replace(/【\s*[？\?]\s*】/g, '<span class="blank-box">【　？　】</span>');
+            return String(text).replace(/【\s*[？\?]\s*】/g, '<span class="blank-box">【　？　】</span>');
         }
 
-        // 選択肢・正解表示：その語彙のJSONデータにふりがな情報がある場合のみ表示し、活用形にも適用
+        // 選択肢・正解表示：諸刃の剣（もろはのつるぎ）のように語彙の後ろにかっこでふりがなを表示
         function formatChoiceStringWithRuby(choiceStr, wordObj) {
             ensureItemParsed(wordObj);
-            if (!/[一-龠々〆ヵヶ]/.test(choiceStr)) return choiceStr;
-
-            // 1. 基本形と一致し、JSON由来のルビがある場合はそのまま表示
-            if (choiceStr === wordObj.cleanWord && wordObj.preRubyHtml && wordObj.preRubyHtml.includes('<ruby>')) {
-                return wordObj.preRubyHtml;
+            if (!wordObj.fullReading || wordObj.fullReading === wordObj.cleanWord) {
+                return choiceStr;
             }
-
-            // 2. 活用形（例：「踵を返して」「閉口した」「引き合いに出して」）であっても、その単語自身のJSONルビマップを優先適用
-            let result = choiceStr;
-            if (wordObj.rubyMap && wordObj.rubyMap.size > 0) {
-                const keys = Array.from(wordObj.rubyMap.keys()).sort((a, b) => b.length - a.length);
-                for (const kanji of keys) {
-                    const reading = wordObj.rubyMap.get(kanji);
-                    if (result.includes(kanji)) {
-                        result = result.split(kanji).join(`<ruby>${kanji}<rt>${reading}</rt></ruby>`);
-                    }
-                }
+            // 基本形と一致する場合はそのまま「語彙（ふりがな）」を返す
+            if (choiceStr === wordObj.cleanWord) {
+                return `${choiceStr}（${wordObj.fullReading}）`;
             }
-
-            // 3. 残りの未ルビ漢字があれば、JSON登録済み語彙マップから補完
-            return applyJsonOnlyRubyToText(result);
+            // 活用形（例：踵を返して）の場合も、後ろに括弧でふりがな（基本形の読み）を表示して漏れをなくす
+            return `${choiceStr}（${wordObj.fullReading}）`;
         }
 
         function escapeRegExp(str) {
@@ -1969,6 +1757,72 @@
                 box.className = 'mt-2 text-xs md:text-sm font-black text-center p-2.5 rounded-xl bg-sky-100 text-sky-800 border border-sky-300';
             }
             box.textContent = message;
+        }
+
+        // ==========================================
+        // アプリ初期化（words.json 読み込み & クイズ開始）
+        // ==========================================
+        async function initApp() {
+            loadUserData();
+
+            const statusEl = document.getElementById('loading-status');
+            const barEl = document.getElementById('loading-bar');
+            let rawData = null;
+
+            try {
+                statusEl.textContent = '言葉データベース（words.json）を読み込んでいます...';
+                barEl.style.width = '45%';
+
+                const response = await fetch('./words.json');
+                if (response.ok) {
+                    rawData = await response.json();
+                }
+            } catch (e) {
+                console.warn('words.json fetch fallback:', e);
+            }
+
+            if (!Array.isArray(rawData) || rawData.length === 0) {
+                const fallbackEl = document.getElementById('fallback-json-data');
+                rawData = JSON.parse(fallbackEl.textContent);
+            }
+
+            statusEl.textContent = 'クイズの問題を準備しています...';
+            barEl.style.width = '80%';
+
+            allWordsPool = [];
+            wordByIdMap.clear();
+
+            rawData.forEach((entry, index) => {
+                if (!entry || !entry.word || !entry.meaning) return;
+                const parsedWord = parseWordAndParentheses(String(entry.word));
+                if (!parsedWord.cleanWord) return;
+
+                const item = {
+                    id: index,
+                    rawWord: String(entry.word),
+                    cleanWord: parsedWord.cleanWord,
+                    preRubyHtml: parsedWord.preRubyHtml,
+                    fullReading: parsedWord.fullReading,
+                    extractedReadings: parsedWord.readings,
+                    altForms: parsedWord.altForms,
+                    rawMeaning: String(entry.meaning),
+                    rawExample: entry.example ? String(entry.example) : '',
+                    wordCategory: classifyWordCategory(parsedWord.cleanWord),
+                    parsed: false
+                };
+
+                allWordsPool.push(item);
+                if (!wordByIdMap.has(item.cleanWord)) {
+                    wordByIdMap.set(item.cleanWord, item);
+                }
+            });
+
+            document.getElementById('total-pool-count').textContent = allWordsPool.length;
+            barEl.style.width = '100%';
+
+            document.getElementById('top-nav').classList.remove('hidden');
+            resetUnusedPool();
+            startNewRound(false);
         }
 
         initApp();
