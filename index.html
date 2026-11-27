@@ -1384,44 +1384,39 @@
                 if (unownedExclusive.length > 0) {
                     return unownedExclusive[0];
                 }
-                if (Math.random() < 0.45 && revengeExclusive.length > 0) {
+                if (Math.random() < 0.65 && revengeExclusive.length > 0) {
                     return revengeExclusive[Math.floor(Math.random() * revengeExclusive.length)];
                 }
             }
 
+            // 全問正解（パーフェクト）達成時は、最初から高レアリティ（★★★〜★★★★）が中心に出るように設定
             const pCount = userSave.perfectCount;
-            let targetRarity = 1;
+            let targetRarity = 3;
             const rand = Math.random();
 
-            if (pCount >= 10 && pCount % 5 === 0) {
+            if (pCount % 2 === 0) {
+                // 偶数回目の全問正解は最高ランク★★★★（ウルトラレア）確定！
                 targetRarity = 4;
-            } else if (pCount % 3 === 0) {
-                targetRarity = rand < 0.4 ? 3 : 2;
-            } else if (pCount === 1) {
-                targetRarity = 1;
-            } else if (pCount <= 4) {
-                if (rand < 0.15) targetRarity = 3;
-                else if (rand < 0.55) targetRarity = 2;
-                else targetRarity = 1;
-            } else if (pCount <= 9) {
-                if (rand < 0.12) targetRarity = 4;
-                else if (rand < 0.45) targetRarity = 3;
-                else if (rand < 0.80) targetRarity = 2;
-                else targetRarity = 1;
             } else {
-                if (rand < 0.25) targetRarity = 4;
-                else if (rand < 0.65) targetRarity = 3;
-                else if (rand < 0.90) targetRarity = 2;
-                else targetRarity = 1;
+                // 奇数回目でも60%で★★★★、40%で★★★（スーパーレア）が出現！
+                targetRarity = rand < 0.60 ? 4 : 3;
             }
 
             let pool = STICKER_CATALOG.filter(s => s.rarity === targetRarity && (!s.revengeOnly || fromRevengeMode));
-            if (pool.length === 0) pool = STICKER_CATALOG.filter(s => !s.revengeOnly);
+            if (pool.length === 0) pool = STICKER_CATALOG.filter(s => s.rarity >= 3 && !s.revengeOnly);
 
             const unownedPool = pool.filter(s => !(userSave.stickers[s.id] > 0));
             if (unownedPool.length > 0) {
                 return unownedPool[Math.floor(Math.random() * unownedPool.length)];
             }
+
+            // 高レアをすべてコンプリート済みの場合は、未所持の★2〜★1から補完
+            const anyUnowned = STICKER_CATALOG.filter(s => !(userSave.stickers[s.id] > 0) && (!s.revengeOnly || fromRevengeMode));
+            if (anyUnowned.length > 0) {
+                anyUnowned.sort((a, b) => b.rarity - a.rarity);
+                return anyUnowned[0];
+            }
+
             return pool[Math.floor(Math.random() * pool.length)];
         }
 
